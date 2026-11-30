@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 26-nov 15:20 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 30-nov 11:00 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -1126,8 +1126,8 @@ return `<div class="card"><h2>Historial de combustible</h2><p class="mu" style="
 <div><label>Contrato o ubicación</label><select onchange="CB.f.k=this.value;render(true)">${opt([["","Todos"],...CTRS().map(x=>[H(x),H(x)])],H(f.k))}</select></div>
 <div><label>Asignación</label><select onchange="CB.f.a=this.value;render(true)">${opt([["","Todas"],...cbFaenas().map(x=>[H(x),H(x)])],H(f.a))}</select></div></div>
 <div style="margin:10px 0">Para el Excel: <b>${s.n}</b> cargas · <b>${fL(s.l)} L</b> · ${canCost()?` · <b>${money(s.c)}</b>${s.l?` · ${money(s.c/s.l)}/L`:""}`:""}</div>
-${canCost()?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><button class="p" onclick="cbXlsx('hist')">📥 Excel del historial (con estos filtros)</button>
-<div><label>Informe mensual</label><input type="month" value="${m}" onchange="CB.m=this.value"></div><button class="p" onclick="cbXlsx('mes')">📥 Excel mensual</button></div>`:""}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><button class="p" onclick="cbXlsx('hist')">📥 Excel del historial (con estos filtros)</button>
+<div><label>Informe mensual</label><input type="month" value="${m}" onchange="CB.m=this.value"></div><button class="p" onclick="cbXlsx('mes')">📥 Excel mensual</button></div></div>
 <div class="card"><details id="cb_hist"${CB.hopen===false?"":" open"} ontoggle="CB.hopen=this.open"><summary style="cursor:pointer;font-weight:700;font-size:17px">Cargas del historial (${lr.length})${h.dup?' <span class="mu" style="font-weight:400;font-size:13px">· solo duplicadas</span>':""}</summary>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><input list="cb_pl2" value="${H(h.p)}" placeholder="Filtrar por vehículo (patente)" autocomplete="off" onchange="CB.h.p=this.value;render(true)" style="flex:1;min-width:150px"><datalist id="cb_pl2">${[...V].sort((a,b)=>a.id.localeCompare(b.id)).map(v=>`<option value="${H(v.id)}">${H([TIPS[v.tipo]||v.tipo,v.marca,v.model].filter(Boolean).join(" · "))}</option>`).join("")}</datalist><input value="${H(h.ch)}" placeholder="Filtrar por N° de chip" autocomplete="off" onchange="CB.h.ch=this.value;render(true)" style="flex:1;min-width:150px">${cbAdm()?`<button class="${h.dup?"p":""}" onclick="CB.h.dup=CB.h.dup?'':'1';render(true)">🔍 Cargas duplicadas (${cbDupG().length})${h.dup?" · quitar filtro":""}</button>`:""}</div>
 ${cbAdm()&&h.dup?cbDupBar():""}<div>${lr.map(cbRow).join("")||'<div class="mu">Sin cargas con esos filtros.</div>'}</div></details></div>`}
