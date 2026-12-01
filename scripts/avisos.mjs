@@ -92,7 +92,7 @@ export function calcular(vehs, hoy, forzar = false, logs = []) {
   const por = items.filter(x => x.estado === "porvencer").sort((a, b) => a.fecha.localeCompare(b.fecha));
   const nuevos = venc.filter(x => x.d === -1); // pasaron a rojo hoy
   const dia1 = hoy.slice(8) === "01";
-  const lunes = new Date(hoy + "T12:00:00Z").getUTCDay() === 1;
+  const domingo = new Date(hoy + "T12:00:00Z").getUTCDay() === 0;
   const mant = calcMant(vehs, logs);
   const sinMant = calcSinMant(vehs, logs, hoy);
   const gen = calcGen(vehs, logs, hoy);
@@ -105,12 +105,12 @@ export function calcular(vehs, hoy, forzar = false, logs = []) {
   else if (dia1) motivo = "Resumen mensual de vencimientos y mantenciones";
   else if (nuevos.length) motivo = "Documentos que vencieron hoy";
   else if (genHoy.length) motivo = "Mantención de generadores: se cumplieron 20 días";
-  else if (lunes && (venc.length || por.length)) motivo = venc.length ? "Recordatorio semanal de documentos vencidos y por vencer" : "Recordatorio semanal de documentos por vencer";
-  else if (lunes && (mant.length || sinMant.length)) motivo = "Recordatorio semanal de mantenciones";
-  else if (lunes && gen.length) motivo = "Recordatorio semanal de mantención de generadores";
-  else if (lunes && sinSeg.length) motivo = "Recordatorio semanal de vehículos sin seguro";
-  else if (lunes && porValorizar.length) motivo = "Recordatorio semanal de repuestos a pedido por valorizar";
-  return { motivo, gen, venc, por, nuevos, mant, sinMant, sinSeg, porValorizar, mostrarPor: !!(forzar || dia1 || lunes) };
+  else if (domingo && (venc.length || por.length)) motivo = venc.length ? "Recordatorio semanal de documentos vencidos y por vencer" : "Recordatorio semanal de documentos por vencer";
+  else if (domingo && (mant.length || sinMant.length)) motivo = "Recordatorio semanal de mantenciones";
+  else if (domingo && gen.length) motivo = "Recordatorio semanal de mantención de generadores";
+  else if (domingo && sinSeg.length) motivo = "Recordatorio semanal de vehículos sin seguro";
+  else if (domingo && porValorizar.length) motivo = "Recordatorio semanal de repuestos a pedido por valorizar";
+  return { motivo, gen, venc, por, nuevos, mant, sinMant, sinSeg, porValorizar, mostrarPor: !!(forzar || dia1 || domingo) };
 }
 
 const tabla = (titulo, color, rows) => !rows.length ? "" : `
