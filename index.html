@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 30-nov 11:00 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 02-dic 16:50 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -329,7 +329,7 @@ function showErr(id,l){l=l.map(withWhy);const e=$("#"+id);if(!e)return;e.innerHT
 async function addLog(){
   bl();const miss=[],nb=$("#n_b"),nk=$("#n_k");
   if(!nb||!nb.value.trim())miss.push("Tu nombre");
-  if(tab==="mant"){if(!(+(nk&&nk.value)>0)&&!(+String(($("#n_h")||{}).value).replace(",",".")>0))miss.push("Kilometraje u horas del vehículo (basta uno de los dos)");if(!MS.size)miss.push("Tipo de mantención (marca al menos uno)");if(MS.has("Otro")&&!OT.trim())miss.push("Detalle de «Otro»")}
+  if(tab==="mant"){if(!(+(nk&&nk.value)>0)&&!(+String(($("#n_h")||{}).value).replace(",",".")>0))miss.push("Kilometraje u horas del vehículo (basta uno de los dos)");if(!MCL)miss.push("Clase de mantención (preventiva o correctiva)");if(!MS.size)miss.push("Tipo de mantención (marca al menos uno)");if(MS.has("Otro")&&!OT.trim())miss.push("Detalle de «Otro»")}
   if(tab==="km"&&!(+(nk&&nk.value)>0)&&!(+String(($("#n_h")||{}).value).replace(",",".")>0))miss.push("Kilometraje u horas del vehículo (basta uno de los dos)");
   if(tab==="mant"){const ps=$("#pu_s"),pn=$("#pu_n");if((ps&&ps.value)||(pn&&pn.value))miss.push("Repuesto seleccionado sin agregar: toca «Agregar» o quítalo con «✕ Quitar»")}
   if(miss.length)return showErr("n_err",miss);
@@ -337,12 +337,12 @@ async function addLog(){
   if(tab==="km"){const h=+String($("#n_h").value).replace(",",".")||0;if(h)r.hrs=h;if(h&&!(r.km>0))r.unit="h";else if(h)r.unit="km"}
   {const c=(($("#n_ct")||{}).value||"").trim();if(c)r.ctr=c}
   if(tab==="comb"){r.liters=Math.round((+$("#n_l").value||0)*1000)/1000;r.cost=+(($("#n_c")||{}).value)||0}
-  if(tab==="mant"){const h=+$("#n_h").value||0;if(h)r.hrs=h;const mo=Math.round(((+$("#n_mo").value||0)+(+(($("#n_mm")||{}).value)||0)/60)*1000)/1000;if(mo>0)r.mo=mo;r.tipos=[...MS];{const pp={};MS.forEach(t=>{if((POS[t]||[]).length)pp[t]=[...POS[t]]});if(Object.keys(pp).length)r.pos=pp}if(MS.has("Otro"))r.otro=OT.trim();if(MS.has("Mantención mayor"))r.mayor=[...MMS];if(PU.length){r.parts=PU.map(x=>({...x}));r.pstat="pending"}}
+  if(tab==="mant"){const h=+$("#n_h").value||0;if(h)r.hrs=h;const mo=Math.round(((+$("#n_mo").value||0)+(+(($("#n_mm")||{}).value)||0)/60)*1000)/1000;if(mo>0)r.mo=mo;r.clase=MCL;r.tipos=[...MS];{const pp={};MS.forEach(t=>{if((POS[t]||[]).length)pp[t]=[...POS[t]]});if(Object.keys(pp).length)r.pos=pp}if(MS.has("Otro"))r.otro=OT.trim();if(MS.has("Mantención mayor"))r.mayor=[...MMS];if(PU.length){r.parts=PU.map(x=>({...x}));r.pstat="pending"}}
   if(r.parts){let nf0=0;for(const x of r.parts)if(x.req&&!x.npid){const id=await reqToInv(x,r.plate||sel);if(id)x.npid=id;else nf0++}if(nf0)al("La mantención se guardará, pero no se pudo agregar al inventario "+nf0+" repuesto(s) a pedido (falta permiso). El administrador puede agregarlos en Repuestos.")}
   {const v0=V.find(x=>x.id===sel);let g=r.km>0?await kmGuard(v0,r.km,"km",r.date):null;if(g===false)return;if(!g&&r.hrs>0){g=await kmGuard(v0,r.hrs,"h",r.date);if(g===false)return}if(g)r.rev=g}
   if(JSON.stringify(r).length>240000)return showErr("n_err",["Las fotos pesan demasiado: usa menos fotos"]);
   showErr("n_err",[]);
-  try{await db.collection("logs").doc("l"+Date.now()).set(r);PH=[];PF=[];MS.clear();MMS.clear();POS={};OT="";PU=[];PUC="";
+  try{await db.collection("logs").doc("l"+Date.now()).set(r);PH=[];PF=[];MS.clear();MMS.clear();POS={};OT="";MCL="";PU=[];PUC="";
   const v=V.find(x=>x.id===sel);if(v&&r.km>(v.km||0))await db.collection("vehicles").doc(sel).update({km:r.km},false);if(v&&r.hrs&&r.hrs>(+v.hrs||0))await db.collection("vehicles").doc(sel).update({hrs:r.hrs},false);al("Registro agregado ✔");render(true)}
   catch(e){showErr("n_err",["No se pudo guardar (revisa tu conexión)"])}}
 // --- Mantención en concesionario (solo Administrador)
@@ -360,13 +360,13 @@ function dlCalc(w){const n=$("#dl_nt"),t=$("#dl_c");if(!n||!t)return;if(w==="n")
 async function addDealer(){if(!showAdm())return;bl();const miss=[],g=i=>String(($("#"+i)||{}).value||"");
 const k=+g("dl_k");let c=Math.round(+g("dl_c").replace(",",".")),nt=Math.round(+g("dl_nt").replace(",","."));if(!(c>0)&&nt>0)c=Math.round(nt*1.19);if(!(nt>0)&&c>0)nt=Math.round(c/1.19);
 if(!g("dl_b").trim())miss.push("Registrado por");if(!(k>0)&&!(+g("dl_h").replace(",",".")>0))miss.push("Kilometraje u horas del vehículo (basta uno de los dos)");if(!g("dl_n").trim())miss.push("Concesionario");if(!(c>0))miss.push("Costo (neto o total)");
-if(!MS.size)miss.push("Tipo de mantención (marca al menos uno)");if(MS.has("Otro")&&!OT.trim())miss.push("Detalle de «Otro»");
+if(!MCL)miss.push("Clase de mantención (preventiva o correctiva)");if(!MS.size)miss.push("Tipo de mantención (marca al menos uno)");if(MS.has("Otro")&&!OT.trim())miss.push("Detalle de «Otro»");
 if(miss.length)return showErr("n_err",miss);
-const r={plate:sel,type:"mant",dealer:true,dname:g("dl_n").trim(),dcost:c,dneto:nt,date:g("dl_d")||today(),km:k,text:g("dl_t"),op:g("dl_b").trim(),uid:ME_ID,photos:[],tipos:[...MS]};{const pp={};MS.forEach(t=>{if((POS[t]||[]).length)pp[t]=[...POS[t]]});if(Object.keys(pp).length)r.pos=pp}
+const r={plate:sel,clase:MCL,type:"mant",dealer:true,dname:g("dl_n").trim(),dcost:c,dneto:nt,date:g("dl_d")||today(),km:k,text:g("dl_t"),op:g("dl_b").trim(),uid:ME_ID,photos:[],tipos:[...MS]};{const pp={};MS.forEach(t=>{if((POS[t]||[]).length)pp[t]=[...POS[t]]});if(Object.keys(pp).length)r.pos=pp}
 if(g("dl_f").trim())r.inv=g("dl_f").trim();const h=+g("dl_h").replace(",",".")||0;if(h)r.hrs=h;if(MS.has("Otro"))r.otro=OT.trim();if(MS.has("Mantención mayor"))r.mayor=[...MMS];if(PF.length)r.files=PF.slice();
 {const v0=V.find(x=>x.id===sel);let g=r.km>0?await kmGuard(v0,r.km,"km",r.date):null;if(g===false)return;if(!g&&r.hrs>0){g=await kmGuard(v0,r.hrs,"h",r.date);if(g===false)return}if(g)r.rev=g}
 showErr("n_err",[]);
-try{await db.collection("logs").doc("l"+Date.now()).set(r);PF=[];MS.clear();MMS.clear();POS={};OT="";DLO=false;DLV={};DLM="";
+try{await db.collection("logs").doc("l"+Date.now()).set(r);PF=[];MS.clear();MMS.clear();POS={};OT="";MCL="";DLO=false;DLV={};DLM="";
 const v=V.find(x=>x.id===sel);if(v&&r.km>(v.km||0))await db.collection("vehicles").doc(sel).update({km:r.km},false);if(v&&r.hrs&&r.hrs>(+v.hrs||0))await db.collection("vehicles").doc(sel).update({hrs:r.hrs},false);al("Mantención en concesionario guardada ✔");render(true)}
 catch(e){showErr("n_err",["No se pudo guardar (revisa tu conexión)"])}}
 const setIa=h=>{DLM=h;const e=$("#dl_ia");if(e)e.innerHTML=h};
@@ -477,7 +477,7 @@ if(r==="out"){DIRTY=null;({mode,sel,adding,tab,ftype}=to);try{localStorage.setIt
 try{localStorage.setItem("mode",mode||"")}catch(e){}if(sv){sv.scrollIntoView({block:"center"});sv.click()}}
 function dGuard(){if(!DIRTY)return false;if(!DIRTY.root||!DIRTY.root.isConnected){DIRTY=null;return false}if(sig()===DIRTY.sig)return false;
 const to={mode,sel,adding,tab,ftype};({mode,sel,adding,tab,ftype}=DIRTY.st);last=sig();try{history.pushState(DIRTY.st,"")}catch(e){}dAsk(to);return true}
-let RET=null,_pf=null;const _r=render;render=function(f){if(dGuard())return;if(ftype!==_pf){if(ftype&&ftype!=="__res"&&_pf==="__res")RET="__res";else if(!ftype||ftype==="__res")RET=null;_pf=ftype}if(sel!==_ls){MS.clear();MMS.clear();POS={};OT="";PU=[];PUC="";DLO=false;DLV={};DLM="";DIM="";_ls=sel}V=VALL.filter(v=>!(HID.includes(v.tipo)&&!showAdm()));
+let RET=null,_pf=null;const _r=render;render=function(f){if(dGuard())return;if(ftype!==_pf){if(ftype&&ftype!=="__res"&&_pf==="__res")RET="__res";else if(!ftype||ftype==="__res")RET=null;_pf=ftype}if(sel!==_ls){MS.clear();MMS.clear();POS={};OT="";MCL="";PU=[];PUC="";DLO=false;DLV={};DLM="";DIM="";_ls=sel}V=VALL.filter(v=>!(HID.includes(v.tipo)&&!showAdm()));
 if(sel&&!V.some(x=>x.id===sel)&&VALL.some(x=>x.id===sel))sel=null;if(HID.includes(ftype)&&!showAdm())ftype=null;if((ftype==="__rep"||ftype==="__comb"||ftype==="__rev"||ftype==="__uso"||ftype==="__al"||ftype==="__plan"||ftype==="__tr")&&!showAdm())ftype=null;
 _r(f);hist();if(!canW()){$("#st").textContent="Solo lectura: pide acceso de Colaborador";document.querySelectorAll("#app input,#app select,#app textarea,#app button.p").forEach(e=>{if(e.id!=="q")e.disabled=true})}};
 const isAdm=()=>!!U&&(U.isOwner()||U.canEdit());
@@ -493,7 +493,7 @@ let h=`<h3 style="margin:0 0 6px">Editar · ${H(({mant:"Mantención",comb:"Combu
 h+=F("Fecha","date",l.date,"date")+F("Contrato o ubicación","ctr",l.ctr);
 if(l.type==="km"){if(l.kmIni!=null)h+=F("Inicial ("+u+")","kmIni",l.kmIni,"number");h+=F((l.kmIni!=null?"Final":"Valor")+" ("+u+")",l.kmIni!=null?"kmFin":"km",l.kmIni!=null?l.kmFin:l.km,"number")}
 else if(l.type==="comb"){h+=`<label style="margin-top:6px">Vehículo (patente)</label><select data-k="plate">${VALL.filter(v=>v.id===l.plate||!v.sold).map(v=>`<option value="${H(v.id)}"${v.id===l.plate?" selected":""}>${H(fmtPat(v))}${vname(v)?" · "+H(vname(v)):""}</option>`).join("")}</select><label style="margin-top:6px">Sección</label><select data-k="cat"><option value="proy"${l.cat==="proy"?" selected":""}>Proyectos</option><option value="mant"${l.cat==="mant"?" selected":""}>Mantención</option></select><label style="margin-top:6px">Medido en</label><select data-k="unit"><option value="km"${u==="h"?"":" selected"}>Kilometraje</option><option value="h"${u==="h"?" selected":""}>Horas (horómetro)</option></select>`+F(u==="h"?"Horas del vehículo":"Kilometraje",u==="h"?"hrs":"km",u==="h"?l.hrs:l.km,"number")+F("Litros","liters",l.liters,"number")+F("Costo total de la carga ($)","cost",l.cost,"number")+`<label style="margin-top:6px">Combustible</label><select data-k="ft"><option value="gasolina"${l.ft==="gasolina"?" selected":""}>Gasolina</option><option value="diesel"${l.ft==="diesel"?" selected":""}>Diésel</option></select>`+F("Quién cargó","cargo",l.cargo)+F("Faena","faena",l.faena)}
-else if(l.type==="mant"){h+=F("Kilometraje","km",l.km,"number")+F("Horas vehículo","hrs",l.hrs,"number")+`<label style="margin-top:6px">Mano de obra</label><div style="display:flex;gap:6px"><input data-k="mo_h" type="number" min="0" step="1" inputmode="numeric" placeholder="Horas" value="${Math.floor(Math.round((+l.mo||0)*60)/60)||""}"><input data-k="mo_m" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="Minutos" value="${Math.round((+l.mo||0)*60)%60||""}"></div>`;
+else if(l.type==="mant"){h+=`<label style="margin-top:6px">Clase de mantención</label><select data-k="clase"><option value=""${l.clase?"":" selected"}>Sin clasificar</option><option value="prev"${l.clase==="prev"?" selected":""}>Preventiva</option><option value="corr"${l.clase==="corr"?" selected":""}>Correctiva</option></select>`+F("Kilometraje","km",l.km,"number")+F("Horas vehículo","hrs",l.hrs,"number")+`<label style="margin-top:6px">Mano de obra</label><div style="display:flex;gap:6px"><input data-k="mo_h" type="number" min="0" step="1" inputmode="numeric" placeholder="Horas" value="${Math.floor(Math.round((+l.mo||0)*60)/60)||""}"><input data-k="mo_m" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="Minutos" value="${Math.round((+l.mo||0)*60)%60||""}"></div>`;
 h+=`<label style="margin-top:6px">Tipo de mantención</label>`+catHtml("e_t","e_m",t=>(l.tipos||[]).includes(t),t=>(l.mayor||[]).includes(t),' onchange="tsel(this);catUpd()"',F("Si es «Otro», detalle","otro",l.otro),(l.mayor||[]).filter(t=>!MM.includes(t)),(t,k)=>((l.pos||{})[t]||[]).includes(k),"e");
 if(l.dealer)h+=F("Concesionario","dname",l.dname)+F("N° factura / OT","inv",l.inv)+F("Costo neto SIN IVA ($)","dneto",l.dneto!=null?l.dneto:dealNet(l),"number")+F("Costo total CON IVA ($)","dcost",l.dcost,"number")}
 else if(l.type==="dano"){h+=F("Kilometraje","km",l.km,"number")+F("Tipo (daño / entrega)","kind",l.kind)+F("Chofer","driver",l.driver)}
@@ -1660,7 +1660,7 @@ rs.forEach(x=>{const r=wp.addRow([x.pat,x.mod,x.tipo,x.vs.length,x.vs.map(v=>v.c
 const tr=wp.addRow(["Total",`${rs.length} patente(s)`,"",rs.reduce((a,x)=>a+x.vs.length,0)]);tr.eachCell({includeEmpty:true},c=>{c.border=bd;c.font={bold:true}})});
 const dl=await claude.use("downloads");if(!dl)return al("La descarga no está disponible en este momento.");
 try{const buf=await wb.xlsx.writeBuffer();await dl.save({filename:`Reporte_Lavado_${m}.xlsx`,data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})})}catch(e){if(!e||e.code!=="declined")al("No se pudo descargar el reporte")}}
-let OT="",MS=new Set(),MMS=new Set(),mf="",msort="fd",_ls=null;
+let OT="",MS=new Set(),MMS=new Set(),mf="",mcl="",MCL="",msort="fd",_ls=null;const CLS={prev:"Preventiva",corr:"Correctiva"};
 const CATS=[["Motor",["Cambio de aceite","Filtro de aceite","Cambio de filtro de combustible","Filtro de aire"]],
 ["Eléctrico",["Batería","Sensores","Cableado","Ampolletas","Switch"]],
 ["Carrocería",["Pintura","Reparación o cambio de piezas de carrocería","Focos","Pértiga"]],
@@ -1696,15 +1696,16 @@ h+=`<div class="mcat mcat1">${box(tn,"Otro",hasT("Otro"))}${otroExtra}</div>`;
 return h}
 function msel(el){const S=el.name==="mm"?MMS:MS;el.checked?S.add(el.value):S.delete(el.value);if(el.name==="mm"){MMS.size?MS.add("Mantención mayor"):MS.delete("Mantención mayor")}if(el.checked&&el.name!=="mm")puCatAuto(el.value);if(el.value==="Otro"){const o=$("#ot");if(o)o.style.display=el.checked?"block":"none"}tsel(el);catUpd()}
 function mantSel(){const otro=`<div id="ot" style="display:${MS.has("Otro")?"block":"none"};margin:2px 0 6px 14px"><label>Otro: ingresa el detalle</label><textarea rows="2" oninput="OT=this.value" placeholder="Describe el trabajo">${H(OT)}</textarea></div>`;
-return `<div style="margin-top:8px"><label>Tipo de mantención (marca uno o varios)</label>${catHtml("mt","mm",t=>MS.has(t),t=>MMS.has(t),' onchange="msel(this)"',otro,[],(t,k)=>(POS[t]||[]).includes(k),"c")}</div>`}
-function mantCtl(){const o=(v,t)=>`<option value="${v}"${msort===v?" selected":""}>${t}</option>`;return `<div class="g" style="margin-bottom:8px"><div><label>Filtrar por tipo</label><select onchange="mf=this.value;render(true)"><option value="">Todos</option>${CATS.map(([c,its])=>`<optgroup label="${H(c)}">${its.map(t=>`<option${mf===t?" selected":""}>${H(t)}</option>`).join("")}</optgroup>`).join("")}<option${mf==="Otro"?" selected":""}>Otro</option><optgroup label="Mantención mayor">${MM.map(t=>`<option value="${H(t)}"${mf===t?" selected":""}>${H(mmLbl(t))}</option>`).join("")}</optgroup></select></div>
+return `<div style="margin-top:8px"><label>Clase de mantención (obligatorio)</label><select id="m_cl" onchange="MCL=this.value"><option value="">Elegir…</option><option value="prev"${MCL==="prev"?" selected":""}>Preventiva</option><option value="corr"${MCL==="corr"?" selected":""}>Correctiva</option></select></div><div style="margin-top:8px"><label>Tipo de mantención (marca uno o varios)</label>${catHtml("mt","mm",t=>MS.has(t),t=>MMS.has(t),' onchange="msel(this)"',otro,[],(t,k)=>(POS[t]||[]).includes(k),"c")}</div>`}
+function mantCtl(){const o=(v,t)=>`<option value="${v}"${msort===v?" selected":""}>${t}</option>`;return `<div class="g" style="margin-bottom:8px"><div><label>Clase</label><select onchange="mcl=this.value;render(true)"><option value="">Todas</option><option value="prev"${mcl==="prev"?" selected":""}>Preventivas</option><option value="corr"${mcl==="corr"?" selected":""}>Correctivas</option><option value="sin"${mcl==="sin"?" selected":""}>Sin clasificar</option></select></div><div><label>Filtrar por tipo</label><select onchange="mf=this.value;render(true)"><option value="">Todos</option>${CATS.map(([c,its])=>`<optgroup label="${H(c)}">${its.map(t=>`<option${mf===t?" selected":""}>${H(t)}</option>`).join("")}</optgroup>`).join("")}<option${mf==="Otro"?" selected":""}>Otro</option><optgroup label="Mantención mayor">${MM.map(t=>`<option value="${H(t)}"${mf===t?" selected":""}>${H(mmLbl(t))}</option>`).join("")}</optgroup></select></div>
 <div><label>Ordenar por</label><select onchange="msort=this.value;render(true)">${o("fd","Fecha (más reciente)")}${o("fa","Fecha (más antigua)")}${o("km","Kilometraje (mayor)")}${o("tp","Tipo de mantención")}</select></div></div>`}
-function mantList(t){let r=mf?t.filter(l=>(l.tipos||[]).includes(mf)||(l.mayor||[]).includes(mf)):[...t];
+function mantList(t){let r=mf?t.filter(l=>(l.tipos||[]).includes(mf)||(l.mayor||[]).includes(mf)):[...t];if(mcl)r=r.filter(l=>mcl==="sin"?!l.clase:l.clase===mcl);
 const d=(a,b)=>(b.date||"").localeCompare(a.date||"");
 if(msort==="fa")r.sort((a,b)=>-d(a,b));else if(msort==="km")r.sort((a,b)=>(b.km||0)-(a.km||0));else if(msort==="tp")r.sort((a,b)=>((a.tipos||[])[0]||"~").localeCompare((b.tipos||[])[0]||"~")||d(a,b));else r.sort(d);return r}
 const ctrTag=l=>l.ctr?`<div><span class="b">📍 ${H(l.ctr)}</span></div>`:"";
 const tagsHtml=l=>revTag(l)+ctrTag(l)+tagsOnly(l)+dealerLine(l)+partsLine(l);
-const tagsOnly=l=>(l.tipos&&l.tipos.length)?`<div>${l.tipos.map(t=>`<span class="b" style="color:var(--ac)">${H((t==="Otro"&&l.otro?"Otro: "+l.otro:t)+posTxt(l,t))}</span>`).join("")}${(l.mayor||[]).map(t=>`<span class="b" style="color:var(--ac);opacity:.8">› ${H(t)}</span>`).join("")}</div>`:"";
+const claseTag=l=>l.clase&&CLS[l.clase]?`<span class="b" style="color:${l.clase==="corr"?"var(--er)":"#1a7f37"};font-weight:700">${CLS[l.clase]}</span>`:"";
+const tagsOnly=l=>(l.tipos&&l.tipos.length)?`<div>${claseTag(l)}${l.tipos.map(t=>`<span class="b" style="color:var(--ac)">${H((t==="Otro"&&l.otro?"Otro: "+l.otro:t)+posTxt(l,t))}</span>`).join("")}${(l.mayor||[]).map(t=>`<span class="b" style="color:var(--ac);opacity:.8">› ${H(t)}</span>`).join("")}</div>`:"";
 const infCard=()=>`<div class="card" style="margin-top:12px"><h2>📊 Informes de mantención (Excel)</h2>
 <button class="p" style="width:100%" onclick="repMant('all')">Crear informe de historial completo</button>
 <div class="g" style="margin:12px 0 6px"><div><label>Mes</label><input id="ri_m" type="month" value="${today().slice(0,7)}"></div></div><button class="p" style="width:100%" onclick="repMant('mes')">Crear informe mensual</button>
@@ -1721,17 +1722,17 @@ const ok=l=>k==="mes"?(l.date||"").slice(0,7)===m:k==="anio"?(l.date||"").slice(
 const rows=L.filter(l=>l.type==="mant"&&ok(l)).map(l=>({l,v:V.find(x=>x.id===l.plate)})).filter(o=>o.v).sort((a,b)=>a.v.id.localeCompare(b.v.id)||(a.l.date||"").localeCompare(b.l.date||""));
 if(!rows.length)return al("No hay mantenciones en ese período");
 const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Mantenciones");
-ws.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["Fecha",13],["Kilometraje",14],["Horas vehículo (si aplica)",16],["Mano de obra (horas)",16],["Tipos de mantención",44],["Repuestos utilizados",40],["Detalle del trabajo",48],["Registrado por",22],...(showAdm()?[["Concesionario",22],["Concesionario sin IVA ($)",22],["Concesionario con IVA ($)",22]]:[])].map(c=>({header:c[0],width:c[1]}));
+ws.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["Fecha",13],["Kilometraje",14],["Horas vehículo (si aplica)",16],["Mano de obra (horas)",16],["Tipos de mantención",44],["Clase",14],["Repuestos utilizados",40],["Detalle del trabajo",48],["Registrado por",22],...(showAdm()?[["Concesionario",22],["Concesionario sin IVA ($)",22],["Concesionario con IVA ($)",22]]:[])].map(c=>({header:c[0],width:c[1]}));
 const ad=showAdm();
-rows.forEach(({l,v})=>ws.addRow([fmtPat(v),tp(v),vname(v),fdate(l.date),l.km||null,l.hrs||null,l.mo||null,tpTxt(l),partsTxt(l),l.text||"",whoN(l),...(ad?[l.dealer?(l.dname||"Concesionario"):"",l.dealer?(dealNet(l)||null):null,l.dealer?(+l.dcost||null):null]:[])]));
-xs(ws,rows.length,ad?[5,6,7,13,14]:[5,6,7],["Total de mantenciones",rows.length,null,null,null,null,rows.reduce((a,o)=>a+(+o.l.mo||0),0),...(ad?[null,null,null,null,null,rows.reduce((a,o)=>a+dealNet(o.l),0),rows.reduce((a,o)=>a+dealCost(o.l),0)]:[])]);ws.autoFilter={from:"A1",to:ad?"N1":"K1"};
+rows.forEach(({l,v})=>ws.addRow([fmtPat(v),tp(v),vname(v),fdate(l.date),l.km||null,l.hrs||null,l.mo||null,tpTxt(l),CLS[l.clase]||"Sin clasificar",partsTxt(l),l.text||"",whoN(l),...(ad?[l.dealer?(l.dname||"Concesionario"):"",l.dealer?(dealNet(l)||null):null,l.dealer?(+l.dcost||null):null]:[])]));
+xs(ws,rows.length,ad?[5,6,7,14,15]:[5,6,7],["Total de mantenciones",rows.length,null,null,null,null,rows.reduce((a,o)=>a+(+o.l.mo||0),0),null,...(ad?[null,null,null,null,null,rows.reduce((a,o)=>a+dealNet(o.l),0),rows.reduce((a,o)=>a+dealCost(o.l),0)]:[])]);ws.autoFilter={from:"A1",to:ad?"O1":"L1"};
 const cnt={};rows.forEach(({l,v})=>{const c=cnt[v.id]||(cnt[v.id]={n:0,ao:"",ot:"",ott:"",mo:0});c.n++;c.mo+=+l.mo||0;const d=l.date||"";
 if(isAceite(l)&&d>c.ao)c.ao=d;
 const oth=(l.tipos||[]).filter(t=>t!=="Cambio de aceite");if(!(l.tipos||[]).length||oth.length){if(d>=c.ot){c.ot=d;c.ott=oth.length?tpTxt({...l,tipos:oth}):"Sin tipo registrado"}}});
 const vs=V.filter(v=>cnt[v.id]||!v.sold).sort((a,b)=>tp(a).localeCompare(tp(b))||a.id.localeCompare(b.id));
-const w2=wb.addWorksheet("Resumen por vehículo");w2.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["N° de mantenciones",16],["Último cambio de aceite",20],["Fecha última otra intervención",22],["Tipo de la última otra intervención",40],["Mano de obra (horas)",18]].map(c=>({header:c[0],width:c[1]}));
-vs.forEach(v=>{const c=cnt[v.id];w2.addRow([fmtPat(v),tp(v),vname(v),c?c.n:0,c&&c.ao?fdate(c.ao):"",c&&c.ot?fdate(c.ot):"",c?c.ott:"",c?c.mo||null:null])});
-xs(w2,vs.length,[4,8],["Total",null,null,rows.length,null,null,null,rows.reduce((a,o)=>a+(+o.l.mo||0),0)]);
+const w2=wb.addWorksheet("Resumen por vehículo");w2.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["N° de mantenciones",16],["Último cambio de aceite",20],["Fecha última otra intervención",22],["Tipo de la última otra intervención",40],["Mano de obra (horas)",18],["Preventivas",13],["Correctivas",13],["Sin clasificar",14]].map(c=>({header:c[0],width:c[1]}));
+vs.forEach(v=>{const c=cnt[v.id],ct=rows.filter(o=>o.v.id===v.id),n=k=>ct.filter(o=>k==="sin"?!CLS[o.l.clase]:o.l.clase===k).length;w2.addRow([fmtPat(v),tp(v),vname(v),c?c.n:0,c&&c.ao?fdate(c.ao):"",c&&c.ot?fdate(c.ot):"",c?c.ott:"",c?c.mo||null:null,n("prev")||null,n("corr")||null,n("sin")||null])});
+xs(w2,vs.length,[4,8,9,10,11],["Total",null,null,rows.length,null,null,null,rows.reduce((a,o)=>a+(+o.l.mo||0),0),rows.filter(o=>o.l.clase==="prev").length,rows.filter(o=>o.l.clase==="corr").length,rows.filter(o=>!CLS[o.l.clase]).length]);
 const dl=await claude.use("downloads");if(!dl)return al("La descarga no está disponible en este momento.");
 const nm=k==="mes"?m:k==="anio"?y:"completo";
 try{const buf=await wb.xlsx.writeBuffer();await dl.save({filename:`Informe_Mantenciones_${nm}.xlsx`,data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})})}catch(e){if(!e||e.code!=="declined")al("No se pudo descargar el informe")}}
