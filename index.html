@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 03-dic 14:20 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 03-dic 16:55 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -298,7 +298,7 @@ function detail(){
     body=(DLO&&tab==="mant"&&showAdm()?dealerForm(v):dlr+`<div class="card"><h2>Agregar registro</h2><div class="g"><div><label>Fecha</label><input id="n_d" type="date" max="${today()}" value="${today()}"></div><div><label>Kilometraje${tab==="mant"?" (obligatorio si no ingresas horas)":tab==="km"?" (déjalo vacío si solo mide horas)":""}</label><input id="n_k" type="number" inputmode="numeric" value="${tab==="mant"?"":tab==="km"&&hOnly(v)?"":v.km||""}"></div>${km}<div><label>Tu nombre</label><input id="n_b" placeholder="Nombre y apellido" autocomplete="off"></div><div><label>Contrato o ubicación (opcional)</label>${ctrInput("n_ct",v.contrato)}</div></div>
     ${tab==="mant"?mantSel()+puSel():""}<label style="margin-top:8px">${tab==="mant"?"Trabajo realizado / repuestos":tab==="asig"?"Lugar o trabajo asignado":"Notas"}</label><textarea id="n_t" rows="2"></textarea><label>Fotos (máx. 10)</label>${photoBtns()}<div id="ph" style="margin-top:6px">${phHtml()}</div>${pdfInput()}
     <p><button class="p" onclick="addLog()">Agregar</button></p><div id="n_err" class="er" style="font-size:14px"></div></div>`)+(tab==="mant"&&showAdm()?mantDocs(ls):"")+`
-    <div class="card"><h2>${T[tab]} (${t.length})</h2>${tab==="mant"?mantCtl():""}${t.length?t.map(l=>`<div class="row"><div><b>${kmTxt(l)}</b><div class="mu">${H(fdate(l.date))}${l.type==="mant"?" · Origen: Mantenciones":""}</div>${tagsHtml(l)}<div>${H(l.text||"")}${l.liters?` · ${l.liters} L`:""}${l.cost&&showAdm()?` · $${(+l.cost).toLocaleString("es-CL")}`:""}</div><div>${(l.photos||[]).map(p=>`<img src="${p}" onclick="big(this.src)" style="height:60px;border-radius:4px;margin:3px 3px 0 0;cursor:pointer">`).join("")}</div>${fileLinks(l)}</div><span class="mu" style="text-align:right">${ingS(l)}${H(who(l))}<br>${adm(l)}</span></div>`).join(""):'<div class="mu">Sin registros.</div>'}</div>`;
+    <div class="card"><h2>${T[tab]} (${t.length})</h2>${tab==="mant"?`<button class="p" style="width:100%;margin-bottom:8px" onclick="repMant('all','${v.id}')">📥 Informe de mantenciones de ${H(fmtPat(v))} (Excel)</button>`+mantCtl():""}${t.length?t.map(l=>`<div class="row"><div><b>${kmTxt(l)}</b><div class="mu">${H(fdate(l.date))}${l.type==="mant"?" · Origen: Mantenciones":""}</div>${tagsHtml(l)}<div>${H(l.text||"")}${l.liters?` · ${l.liters} L`:""}${l.cost&&showAdm()?` · $${(+l.cost).toLocaleString("es-CL")}`:""}</div><div>${(l.photos||[]).map(p=>`<img src="${p}" onclick="big(this.src)" style="height:60px;border-radius:4px;margin:3px 3px 0 0;cursor:pointer">`).join("")}</div>${fileLinks(l)}</div><span class="mu" style="text-align:right">${ingS(l)}${H(who(l))}<br>${adm(l)}</span></div>`).join(""):'<div class="mu">Sin registros.</div>'}</div>`;
   }
   const cons=(()=>{const c=ls.filter(l=>l.type==="comb"&&l.liters&&l.km).sort((a,b)=>a.km-b.km);if(c.length<2)return"";const km=c[c.length-1].km-c[0].km,li=c.slice(1).reduce((s,l)=>s+ +l.liters,0);return li?` · rend. ${(km/li).toFixed(1)} km/L`:""})();
   return `<button onclick="${tab!=="res"?"tab='res';PH=[];PF=[];DLO=false;DLV={};DLM='';render()":"sel=null;render()"}">${tab!=="res"?"← Resumen":"← Flota"}</button>
@@ -1719,11 +1719,11 @@ const hr=ws.getRow(1);hr.height=26;hr.eachCell(c=>{c.font={bold:true,color:{argb
 for(let r=2;r<=n+1;r++)ws.getRow(r).eachCell({includeEmpty:true},(c,i)=>{c.border=bd;c.alignment={vertical:"top",wrapText:true,horizontal:nums.includes(i)?"right":"left"};if(nums.includes(i))c.numFmt="#,##0.##"});
 if(total){const t=ws.addRow(total);t.eachCell({includeEmpty:true},c=>{c.border=bd;c.font={bold:true}})}
 ws.views=[{state:"frozen",ySplit:1}]}
-async function repMant(k){const m=($("#ri_m")||{}).value,y=($("#ri_a")||{}).value;
+async function repMant(k,pl){const m=($("#ri_m")||{}).value,y=($("#ri_a")||{}).value;
 if(k==="mes"&&!m)return al("Elige el mes");if(k==="anio"&&!y)return al("Elige el año");if(!window.ExcelJS)return al("No se pudo cargar el generador de Excel");
-const ok=l=>k==="mes"?(l.date||"").slice(0,7)===m:k==="anio"?(l.date||"").slice(0,4)===String(y):true;
+const ok=l=>pl&&l.plate!==pl?false:k==="mes"?(l.date||"").slice(0,7)===m:k==="anio"?(l.date||"").slice(0,4)===String(y):true;
 const rows=L.filter(l=>l.type==="mant"&&ok(l)).map(l=>({l,v:V.find(x=>x.id===l.plate)})).filter(o=>o.v).sort((a,b)=>a.v.id.localeCompare(b.v.id)||(a.l.date||"").localeCompare(b.l.date||""));
-if(!rows.length)return al("No hay mantenciones en ese período");
+if(!rows.length)return al(pl?"Este vehículo no tiene mantenciones en ese período":"No hay mantenciones en ese período");
 const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Mantenciones");
 ws.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["Fecha",13],["Kilometraje",14],["Horas vehículo (si aplica)",16],["Mano de obra (horas)",16],["Tipos de mantención",44],["Clase",14],["Repuestos utilizados",40],["Detalle del trabajo",48],["Registrado por",22],...(showAdm()?[["Concesionario",22],["Concesionario sin IVA ($)",22],["Concesionario con IVA ($)",22]]:[])].map(c=>({header:c[0],width:c[1]}));
 const ad=showAdm();
@@ -1732,12 +1732,12 @@ xs(ws,rows.length,ad?[5,6,7,14,15]:[5,6,7],["Total de mantenciones",rows.length,
 const cnt={};rows.forEach(({l,v})=>{const c=cnt[v.id]||(cnt[v.id]={n:0,ao:"",ot:"",ott:"",mo:0});c.n++;c.mo+=+l.mo||0;const d=l.date||"";
 if(isAceite(l)&&d>c.ao)c.ao=d;
 const oth=(l.tipos||[]).filter(t=>t!=="Cambio de aceite");if(!(l.tipos||[]).length||oth.length){if(d>=c.ot){c.ot=d;c.ott=oth.length?tpTxt({...l,tipos:oth}):"Sin tipo registrado"}}});
-const vs=V.filter(v=>cnt[v.id]||!v.sold).sort((a,b)=>tp(a).localeCompare(tp(b))||a.id.localeCompare(b.id));
+const vs=V.filter(v=>pl?v.id===pl:(cnt[v.id]||!v.sold)).sort((a,b)=>tp(a).localeCompare(tp(b))||a.id.localeCompare(b.id));
 const w2=wb.addWorksheet("Resumen por vehículo");w2.columns=[["Patente",12],["Tipo de vehículo",18],["Marca / modelo",26],["N° de mantenciones",16],["Último cambio de aceite",20],["Fecha última otra intervención",22],["Tipo de la última otra intervención",40],["Mano de obra (horas)",18],["Preventivas",13],["Correctivas",13],["Sin clasificar",14]].map(c=>({header:c[0],width:c[1]}));
 vs.forEach(v=>{const c=cnt[v.id],ct=rows.filter(o=>o.v.id===v.id),n=k=>ct.filter(o=>k==="sin"?!CLS[o.l.clase]:o.l.clase===k).length;w2.addRow([fmtPat(v),tp(v),vname(v),c?c.n:0,c&&c.ao?fdate(c.ao):"",c&&c.ot?fdate(c.ot):"",c?c.ott:"",c?c.mo||null:null,n("prev")||null,n("corr")||null,n("sin")||null])});
 xs(w2,vs.length,[4,8,9,10,11],["Total",null,null,rows.length,null,null,null,rows.reduce((a,o)=>a+(+o.l.mo||0),0),rows.filter(o=>o.l.clase==="prev").length,rows.filter(o=>o.l.clase==="corr").length,rows.filter(o=>!CLS[o.l.clase]).length]);
 const dl=await claude.use("downloads");if(!dl)return al("La descarga no está disponible en este momento.");
-const nm=k==="mes"?m:k==="anio"?y:"completo";
+const nm=(pl?fmtPat(V.find(x=>x.id===pl)).replace(/[^A-Za-z0-9-]/g,"")+"_":"")+(k==="mes"?m:k==="anio"?y:"completo");
 try{const buf=await wb.xlsx.writeBuffer();await dl.save({filename:`Informe_Mantenciones_${nm}.xlsx`,data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})})}catch(e){if(!e||e.code!=="declined")al("No se pudo descargar el informe")}}
 let opTab="op";
 function opHtml(){return `<div class="tabs" style="position:static;margin:0 0 10px"><button class="${opTab==="op"?"on":""}" onclick="opTab='op';PH=[];PF=[];render(true)">🚗 Registrar operación</button><button class="${opTab==="dano"?"on":""}" onclick="opTab='dano';PH=[];PF=[];render(true)">⚠ Reportar daño</button><button class="${opTab==="docs"?"on":""}" onclick="opTab='docs';PH=[];PF=[];render(true)">📁 Documentos</button></div>`+(opTab==="dano"?opDano():opTab==="docs"?opDocs():opOp())}
