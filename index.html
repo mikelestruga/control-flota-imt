@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 03-dic 16:55 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 03-dic 17:10 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -623,6 +623,7 @@ try{await db.collection("logs").doc(id).update({kmFin:k,km:k});const v=V.find(x=
 const TIPOS=["Camionetas","Minibuses","Camiones","Grúas","Movimiento de tierra","Generadores"];
 const tp=v=>v.tipo||"Sin tipo";
 const tipos=()=>{const t=[...new Set([...TIPOS,...V.map(v=>v.tipo).filter(Boolean)])];if(V.some(v=>!v.tipo))t.push("Sin tipo");return t};
+const mcmp=(qq,base)=>(a,b)=>{if(!qq)return base(a,b);const q=np(qq),r=v=>np(v.id).includes(q)?0:1;return r(a)-r(b)||base(a,b)};
 const match=(v,qq)=>[v.id,v.marca,v.model,v.chasis,v.assign,v.tipo].join(" ").toUpperCase().includes(qq);
 const chipN=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,""),chipDups=()=>{const m={};VALL.filter(v=>!v.sold&&chipN(v.chip)).forEach(v=>(m[chipN(v.chip)]=m[chipN(v.chip)]||[]).push(v));return Object.values(m).filter(a=>a.length>1)},chipOthers=(v,c)=>VALL.filter(x=>x.id!==v.id&&!x.sold&&chipN(c)&&chipN(x.chip)===chipN(c));
 const locTxt=v=>"📍 "+H(v.assign||"Sin asignar")+(String(v.contrato||"").trim()?" · 📄 "+H(v.contrato):"");
@@ -630,7 +631,7 @@ const vname=v=>[v.marca,v.model].filter(Boolean).join(" ");
 const TIPS={"Camionetas":"Camioneta","Minibuses":"Minibús","Camiones":"Camión","Grúas":"Grúa","Generadores":"Generador"};
 const vHead=pl=>{const v=VALL.find(x=>x.id===pl);if(!v)return `<b>${H(pl)}</b>`;return `<span class="mu">${H(TIPS[v.tipo]||v.tipo||"")}</span> · <b>${H(fmtPat(v))}</b>${vname(v)?` · ${H(vname(v))}`:""}`};
 function ofill(){const t=$("#o_t").value,qq=$("#o_q").value.trim().toUpperCase(),el=$("#o_p");
-const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort((a,b)=>a.id.localeCompare(b.id));
+const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort(mcmp(qq,(a,b)=>a.id.localeCompare(b.id)));
 el.innerHTML=(f.length?(f.length>1?'<option value="">Elegir vehículo…</option>':""):`<option value="">${qq||t?"Sin resultados":"Primero elige el tipo"}</option>`)+f.map(v=>`<option value="${H(v.id)}">${H(v.id)} · ${H(vname(v))}</option>`).join("");okm()}
 
 // ===== Resumen global (Administrador) =====
@@ -764,7 +765,7 @@ function listHtml(){if(ftype==="__rev"&&showAdm())return revHtml();if(ftype==="_
 const head=`<div class="top"><input id="q" type="search" placeholder="🔍 Buscar por patente, marca o modelo…" value="${H(q)}" style="flex:1"><button class="p" onclick="adding=true;render()">+ Vehículo</button></div>`;
 const r=V.filter(v=>alertsOf(v)>0),ban=r.length?`<div class="card er v" onclick="ftype='__al';render();window.scrollTo(0,0)" style="border-color:var(--er);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>⚠ ${r.length} vehículo(s) con alertas:</b> ${r.map(v=>H(v.id)).join(", ")}</span><span style="white-space:nowrap;font-weight:600">Revisar →</span></div>`:"";
 const empty='<div class="card mu">Sin vehículos.</div>';
-if(qq){const f=V.filter(v=>match(v,qq));return head+vSortSel()+`<div class="mu" style="margin:6px 0">${f.length} resultado(s)</div>`+(f.sort(vSortFn()).map(vcard).join("")||empty)}
+if(qq){const f=V.filter(v=>match(v,qq));return head+vSortSel()+`<div class="mu" style="margin:6px 0">${f.length} resultado(s)</div>`+(f.sort(mcmp(qq,vSortFn())).map(vcard).join("")||empty)}
 if(ftype==="__sd"&&canSeeAtt()){const f=sinDoc().sort((a,b)=>a.id.localeCompare(b.id));return head+`<button onclick="ftype=null;render()" style="margin-bottom:10px">← Tipos</button><h2>⚠️ Documentos faltantes (${f.length})</h2><p class="mu">Vehículos a los que les falta al menos uno de los 3 documentos: permiso de circulación (P.C.), revisión técnica (R.T.) o SOAP.</p><button class="p" style="width:100%;margin-bottom:10px;min-height:48px" onclick="faltaList()">📋 Lista de patentes con documentos faltantes (para copiar)</button>`+(tipos().filter(t=>f.some(v=>tp(v)===t)).map(t=>{const g=f.filter(v=>tp(v)===t);return `<h3 style="margin:14px 0 6px">${TIC&&TIC[t]?TIC[t]+" ":""}${H(t)} <span class="mu" style="font-weight:400">(${g.length})</span></h3>`+g.map(v=>vcard(v,`<div class="er" style="margin-top:6px;font-weight:700">⚠ Falta: ${faltaDoc(v).join(", ")}</div>`)).join("")}).join("")||'<div class="card mu">Todos los vehículos tienen documentos 👍</div>')}
 if(ftype===null)return head+ban+(showAdm()?secT("Gestión")+`<div class="grid-t">${resCard()}${partsCard()}${actTile("📎","var(--ok-soft)","Subir documentos de vehículos","Un archivo con todos los documentos: la IA los separa y asigna a cada vehículo","pkgOpen('')")}${sdCard()}</div>`:sdCard())+secT("Vehículos por tipo")+`<div class="grid-t">${tipos().map(t=>{const f=V.filter(v=>tp(v)===t),act=f.filter(v=>!v.sold),al=f.filter(v=>alertsOf(v)>0).length,so=f.length-act.length;return `<div class="card v tt" onclick="ftype='${H(t)}';render()"><span class="rs-ic" style="width:44px;height:44px;font-size:22px;margin:0">${TIC[t]||"🚗"}</span><div style="flex:1;min-width:0"><b class="act-h">${H(t)}</b><div class="mu">${act.length} activos${so?` · ${so} vendidos`:""}</div>${al?`<span class="b er">⚠ ${al} con alertas</span>`:""}</div><span class="n">${act.length}</span></div>`}).join("")}</div>`+secT("Herramientas")+asSect("inf",infCard())+(canSeeAtt()?asSect("falta",`<div class="card"><h2>📋 Pedir documentos faltantes</h2><p class="mu">Arma una lista de patentes con los documentos que les faltan (P.C., R.T., SOAP) para copiar y enviar.</p><button class="p" style="width:100%" onclick="faltaList()">Generar lista para copiar</button></div>`):"")+(showAdm()?asSect("pin",pinCard())+asSect("bk",bkCard()):"");
 const f=V.filter(v=>tp(v)===ftype).sort(vSortFn());
@@ -1253,7 +1254,7 @@ o.querySelector("#dy").onclick=async()=>{const t=o.querySelector("#fl_t");const 
 const faltaDoc=v=>FAB.filter(([k])=>!hasAtt(v,k)).map(([,a])=>a),sinDoc=()=>V.filter(v=>!v.sold&&!exDoc(v)&&faltaDoc(v).length>0);
 const sdCard=()=>{if(!canSeeAtt()||!VDok||!DFok)return"";const n=sinDoc().length;return n?`<div class="card v" onclick="ftype='__sd';render()" style="border-color:var(--wa)"><b>⚠️ ${n} con documentos faltantes</b><div class="mu">Falta permiso, revisión técnica o SOAP</div></div>`:""};
 const DKEYS=[...DOCS,["seguro","Seguro (póliza)"],["jaula","Jaula antivuelco"],["lamina","Lámina de seguridad"],["otro","Otros documentos"],["paquete","Paquete original"]];
-const xOpts=(t,qq,selId)=>{const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort((a,b)=>a.id.localeCompare(b.id));return(f.length!==1?`<option value="">${f.length?"Elegir vehículo…":(qq||t?"Sin resultados":"Primero elige el tipo")}</option>`:"")+f.map(v=>`<option value="${H(v.id)}"${v.id===selId?" selected":""}>${H(v.id)} · ${H(vname(v))}</option>`).join("")};
+const xOpts=(t,qq,selId)=>{const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort(mcmp(qq,(a,b)=>a.id.localeCompare(b.id)));return(f.length!==1?`<option value="">${f.length?"Elegir vehículo…":(qq||t?"Sin resultados":"Primero elige el tipo")}</option>`:"")+f.map(v=>`<option value="${H(v.id)}"${v.id===selId?" selected":""}>${H(v.id)} · ${H(vname(v))}</option>`).join("")};
 let OQ="",OT_="",ON=30;
 const xRes=()=>{const qq=normN(OQ);return V.filter(v=>!v.sold&&(!OT_||tp(v)===OT_)&&(!qq||normN([v.id,v.marca,v.model,v.chasis,v.assign,v.tipo].join(" ")).includes(qq))).sort((a,b)=>a.id.localeCompare(b.id))};
 const xChips=()=>`<button class="${!OT_?"p":""}" onclick="xtype('')" style="min-height:40px;white-space:nowrap">Todos</button>${tipos().map(t=>`<button class="${OT_===t?"p":""}" onclick="xtype(this.dataset.t)" data-t="${H(t)}" style="min-height:40px;white-space:nowrap">${H(TIC&&TIC[t]?TIC[t]+" ":"")}${H(t)}</button>`).join("")}`;
@@ -1330,7 +1331,7 @@ ${lpCard()}
 <div class="card"><h2>📊 Reporte mensual de lavado</h2><p class="mu">Incluye una hoja de vales de lavado, otra de vales de lavado de chasis y una hoja por patente con ambas tablas.</p><div class="g"><div><label>Mes</label><input id="rp_m" type="month" value="${today().slice(0,7)}"></div></div><p><button class="p" style="width:100%" onclick="repMes()">Descargar reporte (Excel)</button></p></div>
 <div class="card"><div class="top" style="margin:0 0 6px"><h2 style="margin:0">Vales creados (${VL.length})</h2><select onchange="LVF=this.value;const e=$('#lv_list');if(e)e.innerHTML=lvList()" style="width:auto;min-height:36px"><option value="">Todos</option><option value="n"${LVF==="n"?" selected":""}>🧼 Lavado</option><option value="c"${LVF==="c"?" selected":""}>🚿 Lavado de chasis</option></select></div><div id="lv_list">${lvList()}</div></div>`}
 function lfill(){const t=$("#l_t").value,qq=$("#l_q").value.trim().toUpperCase(),el=$("#l_p");
-const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort((a,b)=>a.id.localeCompare(b.id));
+const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort(mcmp(qq,(a,b)=>a.id.localeCompare(b.id)));
 el.innerHTML=(f.length>1?'<option value="">Elegir vehículo…</option>':f.length?"":`<option value="">${qq||t?"Sin resultados":"Primero elige el tipo"}</option>`)+f.map(v=>`<option value="${H(v.id)}">${H(fmtPat(v))} · ${H(vname(v))}</option>`).join("");lpick()}
 function lpick(){const v=V.find(x=>x.id===$("#l_p").value);if(!v){$("#l_lk").innerHTML="<b>—</b>";lpc();return}
 $("#l_v").value=vname(v).toUpperCase();$("#l_pt").value=fmtPat(v);$("#l_f").value=(v.assign||"").toUpperCase();$("#l_lk").innerHTML=`<b>${v.km?(+v.km).toLocaleString("es-CL")+" km":"—"}</b>`;lpc()}
@@ -1742,7 +1743,7 @@ try{const buf=await wb.xlsx.writeBuffer();await dl.save({filename:`Informe_Mante
 let opTab="op";
 function opHtml(){return `<div class="tabs" style="position:static;margin:0 0 10px"><button class="${opTab==="op"?"on":""}" onclick="opTab='op';PH=[];PF=[];render(true)">🚗 Registrar operación</button><button class="${opTab==="dano"?"on":""}" onclick="opTab='dano';PH=[];PF=[];render(true)">⚠ Reportar daño</button><button class="${opTab==="docs"?"on":""}" onclick="opTab='docs';PH=[];PF=[];render(true)">📁 Documentos</button></div>`+(opTab==="dano"?opDano():opTab==="docs"?opDocs():opOp())}
 function dfill(){const t=$("#d_t").value,qq=$("#d_q").value.trim().toUpperCase(),el=$("#d_p");
-const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort((a,b)=>a.id.localeCompare(b.id));
+const f=V.filter(v=>!v.sold&&(qq?match(v,qq):t&&tp(v)===t)).sort(mcmp(qq,(a,b)=>a.id.localeCompare(b.id)));
 el.innerHTML=(f.length>1?'<option value="">Elegir vehículo…</option>':f.length?"":`<option value="">${qq||t?"Sin resultados":"Primero elige el tipo"}</option>`)+f.map(v=>`<option value="${H(v.id)}">${H(v.id)} · ${H(vname(v))}</option>`).join("")}
 function opDano(){const rec=L.filter(l=>l.type==="dano").sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.id)).slice(0,5);
 return `<div class="card"><h2>⚠ Reportar daño</h2><div class="g">
