@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 10-dic 12:52 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 10-dic 13:05 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -1752,10 +1752,10 @@ put("A15","Realizada por",{b:1});put("C15:G15",l.dealer?(l.dname||"Concesionario
 put("A17","DESCRIPCION DE MANTENCION",{b:1});
 const ds=[tpTxt(l),(l.km?"Kilometraje: "+fnum(+l.km,0)+" km":"")+(l.km&&l.hrs?" · ":"")+(l.hrs?"Horas: "+fnum(+l.hrs,1)+" h":""),l.text||"",partsTxt(l)?"Repuestos: "+partsTxt(l).replace(/\s\[[^\]]*\]$/,""):""].filter(Boolean),dt=ds.join("\n");
 put("A19:G19",dt,{w:1,v:"top",box:1});ws.getRow(19).height=Math.max(47,ds.reduce((a,x)=>a+Math.ceil(x.length/75),0)*13.5+6);
-put("A23:B23","Realizado por:");put("C23:G23","",{h:"center"});bd("C23:G23","b");
+put("A23:B23","Realizado por:");put("C23:G23","JORDI ESTRUGA",{h:"center"});bd("C23:G23","b");
 put("A25","Firma");put("C25:G25","",{h:"center"});bd("C25:G25","b");
 const i=maintInfo(v),h=maintInfoH(v);put("A27:G27",i?"MANTENCION CADA "+fnum(i.every,0)+" KM":h?"MANTENCION CADA "+fnum(h.every,0)+" H":"");
-bd("A1:G27","tblr");
+bd("A1:G27","tblr");cells("A1:G27").forEach(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFFFF"}}});ws.views=[{showGridLines:false}];
 try{const im=wb.addImage({base64:ISO_LOGO,extension:"png"});ws.addImage(im,{tl:{col:0.05,row:0.05},br:{col:1.95,row:0.95},editAs:"oneCell"})}catch(e){}
 ws.pageSetup={orientation:"portrait",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,printArea:"A1:G27"};
 const dl=await claude.use("downloads");if(!dl)return al("La descarga no está disponible en este momento.");
