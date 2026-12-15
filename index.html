@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 10-dic 13:05 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 15-dic 17:55 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -486,7 +486,7 @@ const showAdm=()=>isAdm()&&mode==="adm";
 const cbAdm=()=>showAdm()||!!UN.comb||!!UN.adm;
 const fut=d=>!!d&&String(d)>today();
 const canEditL=l=>showAdm()||(!!l&&l.type==="comb"&&(isAdm()||cbAdm()));
-const adm=l=>canEditL(l)?`<span style="white-space:nowrap"><button onclick="editLog('${l.id}')" title="Editar">✏️</button> <button onclick="delLog('${l.id}')" title="Eliminar">🗑</button></span>`:"";
+const adm=l=>canEditL(l)?`<span style="white-space:nowrap"><button onclick="editLog('${l.id}')" title="Editar">✏️</button> ${l.type==="mant"&&showAdm()?`<button onclick="moveLog('${l.id}')" title="Mover a otro vehículo">🔀</button> `:""}<button onclick="delLog('${l.id}')" title="Eliminar">🗑</button></span>`:"";
 async function editLog(id){const l=L.find(x=>x.id===id);if(!l||!canEditL(l))return;
 const nv=v=>{const t=String(v).trim(),n=t.includes(",")?+t.replace(/\./g,"").replace(",","."):+t;return isNaN(n)?0:n};
 const F=(lab,key,val,type)=>`<label style="margin-top:6px">${lab}</label>${(!type||type==="text")?`<textarea class="tl" rows="1" data-k="${key}">${H(val??"")}</textarea>`:`<input data-k="${key}" type="${type}"${type==="number"?' step="any" inputmode="decimal"':""} value="${H(val??"")}">`}`;
@@ -554,6 +554,12 @@ for(const [f,fn,lab] of [["km",odoK,"kilometraje"],["hrs",odoH,"horómetro"]]){c
 if(nvv>cur)vp[f]=nvv;else if(ov>=cur&&nvv<ov){const m=Math.max(0,nvv,...L.filter(x=>x.plate===v.id&&x.id!==l.id).map(fn));if(m<cur&&await cf(`El ${lab} de ${v.id} figura en ${cur.toLocaleString("es-CL")} por el dato que corregiste. ¿Bajarlo a ${m.toLocaleString("es-CL")} (el mayor de los registros)?`))vp[f]=m}}
 if(Object.keys(vp).length)await db.collection("vehicles").doc(v.id).update(vp,false)}
 al("Cambios guardados ✔")}catch(e){al(permMsg(e))}}
+async function moveLog(id){if(!showAdm())return;const l=L.find(x=>x.id===id);if(!l||l.type!=="mant")return;const src=VALL.find(x=>x.id===l.plate),opts=VALL.filter(x=>x.id!==l.plate).sort((a,b)=>a.id.localeCompare(b.id));
+const to=await dlg(`<h2 style="margin-top:0">Mover mantención</h2><p>Mantención del ${H(fdate(l.date))} de <b>${H(src?fmtPat(src):l.plate)}</b>. Elige el vehículo al que pertenece realmente:</p><select id="mv_t" style="width:100%"><option value="">Elegir vehículo…</option>${opts.map(x=>`<option value="${H(x.id)}">${H(fmtPat(x))} · ${H([x.marca,x.model].filter(Boolean).join(" "))}${x.sold?" (vendido)":""}</option>`).join("")}</select><div class="er" id="mv_e" style="font-size:13px;min-height:18px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button id="dn">Cancelar</button><button class="p" id="dy">Mover</button></div>`,(o,d)=>{o.querySelector("#dn").onclick=()=>d(null);o.querySelector("#dy").onclick=()=>{const v=o.querySelector("#mv_t").value;if(!v){o.querySelector("#mv_e").textContent="Elige el vehículo de destino.";return}d(v)}});
+if(!to)return;const dst=VALL.find(x=>x.id===to);if(!dst)return;
+if(!await cf(`¿Mover esta mantención de ${src?fmtPat(src):l.plate} a ${fmtPat(dst)}?\nDejará de aparecer en ${src?fmtPat(src):l.plate} y quedará registrada en ${fmtPat(dst)}.`))return;
+const upd={plate:to,ed:[...(l.ed||[]),{at:new Date().toISOString(),by:meName()||"",role:mode||"",ch:[{k:"plate",lab:"Vehículo",from:l.plate,to}]}]};
+try{await db.collection("logs").doc(id).update(upd,true);const vp={};if(odoK(l)>(+dst.km||0))vp.km=odoK(l);if(odoH(l)>(+dst.hrs||0))vp.hrs=odoH(l);if(Object.keys(vp).length)await db.collection("vehicles").doc(dst.id).update(vp,false);al("Mantención movida a "+fmtPat(dst)+" ✔")}catch(e){al(permMsg(e))}}
 const odoK=l=>l.unit==="h"&&l.type!=="comb"&&l.type!=="mant"?0:(+l.km||0),odoH=l=>l.unit==="h"?(+l.hrs||+l.km||0):(+l.hrs||0);
 async function fixOdo(v,l){const rest=L.filter(x=>x.plate===v.id&&x.id!==l.id);
 for(const [f,fn,lab,dg] of [["km",odoK,"kilometraje",0],["hrs",odoH,"horómetro",1]]){const dv=fn(l),cur=+v[f]||0;if(!dv||dv<cur)continue;const m=Math.max(0,...rest.map(fn));
