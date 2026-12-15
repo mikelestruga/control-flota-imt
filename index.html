@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 15-dic 17:55 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 15-dic 18:05 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -559,7 +559,7 @@ const to=await dlg(`<h2 style="margin-top:0">Mover mantención</h2><p>Mantenció
 if(!to)return;const dst=VALL.find(x=>x.id===to);if(!dst)return;
 if(!await cf(`¿Mover esta mantención de ${src?fmtPat(src):l.plate} a ${fmtPat(dst)}?\nDejará de aparecer en ${src?fmtPat(src):l.plate} y quedará registrada en ${fmtPat(dst)}.`))return;
 const upd={plate:to,ed:[...(l.ed||[]),{at:new Date().toISOString(),by:meName()||"",role:mode||"",ch:[{k:"plate",lab:"Vehículo",from:l.plate,to}]}]};
-try{await db.collection("logs").doc(id).update(upd,true);const vp={};if(odoK(l)>(+dst.km||0))vp.km=odoK(l);if(odoH(l)>(+dst.hrs||0))vp.hrs=odoH(l);if(Object.keys(vp).length)await db.collection("vehicles").doc(dst.id).update(vp,false);al("Mantención movida a "+fmtPat(dst)+" ✔")}catch(e){al(permMsg(e))}}
+try{await db.collection("logs").doc(id).update(upd,true);const vp={};if(odoK(l)>(+dst.km||0))vp.km=odoK(l);if(odoH(l)>(+dst.hrs||0))vp.hrs=odoH(l);if(Object.keys(vp).length)await db.collection("vehicles").doc(dst.id).update(vp,false);if(src){const sp={},rest=L.filter(x=>x.plate===src.id&&x.id!==l.id);for(const [f,fn] of [["km",odoK],["hrs",odoH]]){const cur=+src[f]||0,m=Math.max(0,...rest.map(fn));if(fn(l)>=cur&&m>0&&m<cur)sp[f]=m}if(Object.keys(sp).length)await db.collection("vehicles").doc(src.id).update(sp,false)}al("Mantención movida a "+fmtPat(dst)+" ✔")}catch(e){al(permMsg(e))}}
 const odoK=l=>l.unit==="h"&&l.type!=="comb"&&l.type!=="mant"?0:(+l.km||0),odoH=l=>l.unit==="h"?(+l.hrs||+l.km||0):(+l.hrs||0);
 async function fixOdo(v,l){const rest=L.filter(x=>x.plate===v.id&&x.id!==l.id);
 for(const [f,fn,lab,dg] of [["km",odoK,"kilometraje",0],["hrs",odoH,"horómetro",1]]){const dv=fn(l),cur=+v[f]||0;if(!dv||dv<cur)continue;const m=Math.max(0,...rest.map(fn));
