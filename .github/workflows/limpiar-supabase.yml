@@ -1,0 +1,26 @@
+name: Limpiar archivos sin uso de Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      borrar:
+        description: "Borrar de verdad (si no, solo informa cuánto se liberaría)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Limpiar
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          BORRAR: ${{ inputs.borrar && '1' || '0' }}
+        run: node scripts/limpiar-supabase.mjs
