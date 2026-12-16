@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 16-dic 11:25 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 16-dic 11:45 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -274,7 +274,7 @@ function render(force){
   const qi=$("#q");if(qi)qi.oninput=e=>{q=e.target.value;const p=qi.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}
 }
 function formVeh(){return `<div class="card"><h2>Nuevo vehículo</h2><div class="g">
-<div><label>Patente</label><input id="f_p" placeholder="ABCD12" autocapitalize="characters" autocomplete="off"></div><div><label>Tipo de vehículo</label><select id="f_t">${tipos().map(t=>`<option>${H(t)}</option>`).join("")}</select></div><div><label>Marca</label><input id="f_b"></div><div><label>Color</label><input id="f_c"></div><div><label>N° chasis</label><input id="f_ch"></div><div><label>N° motor</label><input id="f_mo"></div><div><label>N° chip de combustible</label><input id="f_chip" autocomplete="off"></div><div><label>Modelo</label><input id="f_m" placeholder="Toyota Hilux 2.4"></div>
+<div><label>Patente</label><input id="f_p" placeholder="ABCD12" autocapitalize="characters" autocomplete="off"></div><div><label>N° identificador (1 o 2 dígitos)</label><input id="f_n" maxlength="2" inputmode="numeric" placeholder="Ej: 7" autocomplete="off" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,2)"></div><div><label>Tipo de vehículo</label><select id="f_t">${tipos().map(t=>`<option>${H(t)}</option>`).join("")}</select></div><div><label>Marca</label><input id="f_b"></div><div><label>Color</label><input id="f_c"></div><div><label>N° chasis</label><input id="f_ch"></div><div><label>N° motor</label><input id="f_mo"></div><div><label>N° chip de combustible</label><input id="f_chip" autocomplete="off"></div><div><label>Modelo</label><input id="f_m" placeholder="Toyota Hilux 2.4"></div>
 <div><label>Año</label><input id="f_y" type="number"></div><div><label>Kilometraje actual</label><input id="f_k" type="number" inputmode="numeric" placeholder="Si solo mide horas, déjalo vacío"></div><div><label>Horas actuales (horómetro)</label><input id="f_h" type="number" step="any" inputmode="decimal" placeholder="Si solo mide km, déjalo vacío"></div>
 <div><label>Asignado a (faena/lugar)</label><textarea class="tl" rows="1" id="f_a" style="text-transform:uppercase"></textarea></div>
 ${DOCS.map(([k,n])=>`<div><label>${n} (vence)</label><input type="date" id="d_${k}"></div>`).join("")}</div>
@@ -282,7 +282,7 @@ ${DOCS.map(([k,n])=>`<div><label>${n} (vence)</label><input type="date" id="d_${
 async function saveVeh(){
   bl();const id=norm($("#f_p").value);if(!id)return al("Ingresa la patente");
   const docs={};DOCS.forEach(([k])=>docs[k]=$("#d_"+k).value);
-  try{await db.collection("vehicles").doc(id).set({tipo:$("#f_t").value,marca:$("#f_b").value,color:$("#f_c").value,chasis:$("#f_ch").value,motor:$("#f_mo").value,...($("#f_chip").value.trim()?{chip:$("#f_chip").value.trim()}:{}),model:$("#f_m").value,year:$("#f_y").value,km:+$("#f_k").value||0,...(+$("#f_h").value>0?{hrs:+$("#f_h").value}:{}),assign:$("#f_a").value.trim().toUpperCase(),docs});
+  try{await db.collection("vehicles").doc(id).set({tipo:$("#f_t").value,...($("#f_n").value.trim()?{nro:$("#f_n").value.trim()}:{}),marca:$("#f_b").value,color:$("#f_c").value,chasis:$("#f_ch").value,motor:$("#f_mo").value,...($("#f_chip").value.trim()?{chip:$("#f_chip").value.trim()}:{}),model:$("#f_m").value,year:$("#f_y").value,km:+$("#f_k").value||0,...(+$("#f_h").value>0?{hrs:+$("#f_h").value}:{}),assign:$("#f_a").value.trim().toUpperCase(),docs});
   {const c=$("#f_chip").value.trim(),o=chipOthers({id},c);if(o.length)al("⚠ El N° de chip "+c+" ya está asignado a: "+o.map(x=>fmtPat(x)).join(", ")+". Revisa que no esté repetido.")}
   adding=false;sel=id;}catch(e){al("No se pudo guardar (revisa tu conexión)")}render()}
 function detail(){
