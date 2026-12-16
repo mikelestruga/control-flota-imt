@@ -34,6 +34,20 @@ async function main() {
   const usados = objs.length - huerf.length, pesoH = huerf.reduce((a, o) => a + (+o.metadata?.size || 0), 0);
   console.log(`En uso por algún registro (o subidos hace menos de 1 día): ${usados}`);
   console.log(`Sin uso (se pueden borrar): ${huerf.length} archivos · ${mb(pesoH)}`);
+  // Diagnóstico: de dónde cuelgan los archivos que sí están en uso
+  const enUso = objs.filter(o => !huerf.includes(o)).sort((x, y) => (+y.metadata?.size || 0) - (+x.metadata?.size || 0));
+  const porColl = {};
+  console.log("Archivos en uso más pesados y dónde están guardados:");
+  for (const o of enUso) {
+    for (const r of rows) {
+      const j = JSON.stringify(r.data), i = j.indexOf(o.name);
+      if (i < 0) continue;
+      const k = r.coll; porColl[k] = porColl[k] || { n: 0, mb: 0 }; porColl[k].n++; porColl[k].mb += (+o.metadata?.size || 0) / 1048576;
+      if (enUso.indexOf(o) < 8) console.log(`  · ${r.coll}/${r.id} · ${mb(+o.metadata?.size || 0)} · …${j.slice(Math.max(0, i - 45), i)}[ARCHIVO]`);
+      break;
+    }
+  }
+  console.log("Resumen por colección:", Object.entries(porColl).map(([k, v]) => `${k}: ${v.n} archivos, ${v.mb.toFixed(0)} MB`).join(" | "));
   huerf.slice(0, 10).forEach(o => console.log(`  · ${o.name} (${mb(+o.metadata?.size || 0)})`));
   if (!BORRAR) { console.log("No se borró nada. Ejecuta de nuevo con «Borrar» marcado para liberar el espacio."); return; }
   let n = 0;
