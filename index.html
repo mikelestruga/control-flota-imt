@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="FAVV=true;SET=false;render(true);window.scrollTo(0,0)" style="min-height:0;padding:4px 8px;font-size:12px">⭐ Favoritos</button> <button onclick="openSet()" style="min-height:0;padding:4px 8px;font-size:12px">⚙ Ajustes</button> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 15:10 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 18:50 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -99,10 +99,10 @@ let sb=null;const stores={};let chan=null;
 const getSb=()=>sb||(sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"flota-auth"},realtime:{params:{eventsPerSecond:10}}}));
 let authP=null;
 function auth(){return authP||(authP=(async()=>{const c=getSb();const g=await c.auth.getSession();
-  if(!g.data||!g.data.session){const r=await c.auth.signInAnonymously();if(r.error)throw fail(r.error)}
-  const e=await c.rpc("ensure_base");if(e.error)throw fail(e.error)})().catch(err=>{authP=null;throw err}))}
+  if(!g.data||!g.data.session){const r=await c.auth.signInAnonymously();if(r.error)throw fail(r.error,null,"inicio de sesión")}
+  const e=await c.rpc("ensure_base");if(e.error)throw fail(e.error,null,"ensure_base")})().catch(err=>{authP=null;throw err}))}
 const C=async()=>{await auth();return getSb()};
-const fail=(e,code)=>{const x=new Error((e&&e.message)||"error");x.code=code||(e&&e.code)||"error";try{window.__LE={t:Date.now(),code:String(x.code),msg:String(x.message)}}catch(_){}return x};
+const fail=(e,code,stage)=>{const x=new Error((stage?"["+stage+"] ":"")+((e&&e.message)||"error")+(e&&(e.code||e.status)?" (código "+(e.code||e.status)+")":""));x.code=code||(e&&e.code)||"error";try{window.__LE={t:Date.now(),code:String(x.code),msg:String(x.message)}}catch(_){}return x};
 const whyFail=()=>{const le=window.__LE;if(!le||Date.now()-le.t>6000)return"";const m=le.msg.toLowerCase();if(le.code==="no_rows"||le.code==="42501"||/row-level|permission|policy|no permitido|not allowed/.test(m))return"tu sesión no tiene permiso para guardar este cambio en este momento. Sal de este perfil (Cambiar modo), vuelve a entrar con tu PIN y repite; si sigue igual, avisa al administrador del sistema.";if(/failed to fetch|network|load failed|timeout/.test(m))return"no hay conexión con el servidor. Revisa tu internet y repite.";return le.msg};
 function store(coll){
   if(stores[coll])return stores[coll];
@@ -110,7 +110,7 @@ function store(coll){
   s.emit=()=>{const arr=[...s.map.entries()].map(([id,d])=>({id,data:()=>d}));s.subs.forEach(cb=>{try{cb(arr)}catch(e){console.error(e)}})};
   s.load=async()=>{const c=await C();let from=0;const m=new Map();
     for(;;){const {data,error}=await c.from("docs").select("id,data").eq("coll",coll).order("id").range(from,from+99);
-      if(error)throw fail(error);data.forEach(r=>m.set(r.id,r.data));if(data.length<100)break;from+=100}
+      if(error)throw fail(error,null,"leer "+coll);data.forEach(r=>m.set(r.id,r.data));if(data.length<100)break;from+=100}
     s.map=m;s.ready=true;s.emit()};
   s.start=()=>{if(!s.loading)s.loading=s.load().catch(e=>{console.error(e);window.flotaErr=(e&&e.message)||"error";const st=document.getElementById("st");if(st)st.textContent="Error de base de datos: "+window.flotaErr;s.loading=null;setTimeout(()=>s.start(),8000)})};
   return s}
