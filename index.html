@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="FAVV=true;SET=false;render(true);window.scrollTo(0,0)" style="min-height:0;padding:4px 8px;font-size:12px">⭐ Favoritos</button> <button onclick="openSet()" style="min-height:0;padding:4px 8px;font-size:12px">⚙ Ajustes</button> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 18:50 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 19:10 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -164,7 +164,7 @@ const dlApi={async save({filename,data}){const b=data instanceof Blob?data:new B
     a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000)}};
 window.flotaReload=()=>Object.values(stores).forEach(s=>{if(s.ready)s.load().catch(console.error)});
 window.flotaFn=async(n,b)=>{const c=await C();return c.functions.invoke(n,{body:b})};
-window.flotaProbe=async()=>{try{const c=await C();const {error}=await c.from("docs").select("id").limit(1);return error}catch(e){return e}};
+window.flotaProbe=async()=>{let st="inicio de sesión";try{const c=await C();st="lectura de datos";const {error,status}=await c.from("docs").select("id").limit(1);if(!error)return error;let x="";try{const g=await c.auth.getSession(),t=g&&g.data&&g.data.session?g.data.session.access_token:SB_KEY,r=await fetch(SB_URL+"/rest/v1/docs?select=id&limit=1",{headers:{apikey:SB_KEY,Authorization:"Bearer "+t}});x=" · prueba directa: HTTP "+r.status+" "+(await r.text()).slice(0,140)}catch(e2){x=" · prueba directa falló: "+((e2&&e2.message)||e2)}return{message:"["+st+"] "+error.message+(error.code?" (código "+error.code+")":"")+(status?" · HTTP "+status:"")+x}}catch(e){return{message:"["+st+"] "+((e&&e.name)||"")+": "+((e&&e.message)||e)}}};
 window.flotaClaim=async(role,pin)=>{const c=await C();const r=await c.rpc("claim_role",{p_role:role,p_pin:pin});if(r.error)throw fail(r.error);return r.data};
 window.flotaRoles=async()=>{try{const c=await C();const r=await c.rpc("my_roles");return r.error?[]:(r.data||[])}catch(e){return[]}};
 window.flotaChangePin=async(role,np,adm)=>{const c=await C();const r=await c.rpc("change_pin",{p_role:role,p_new:np,p_admin_pin:adm});if(r.error)throw fail(r.error);return r.data};
