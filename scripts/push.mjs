@@ -34,6 +34,34 @@ export function armar(items, plates) {
   return { title: venc ? `⚠ ${venc} documento(s) vencido(s)` : "Documentos por vencer", body, url: "./", tag: "venc-" + hoy };
 }
 
+// Mantención por km (misma regla que la app: plan propio o estándar del tipo/plan, desde el último «Cambio de aceite»)
+const PLAN_DEF = { "Camionetas": 10000, "Minibuses": 10000 };
+export function maintKm(v, logs, plans) {
+  const pl = v.mplan ? plans.find(x => x.id === v.mplan) : null;
+  const own = +((v.maint || {}).every) || 0, e = own || (pl && +pl.km) || PLAN_DEF[v.tipo] || 0;
+  if (!e) return null;
+  const ms = logs.filter(l => l.plate === v.id && l.type === "mant" && +l.km && (l.tipos || []).includes("Cambio de aceite")).map(l => +l.km), lk = +((v.maint || {}).lastKm) || 0;
+  if (!own && !ms.length && !lk) return null;
+  const next = (ms.length ? Math.max(...ms) : lk) + e;
+  return { next, rem: next - (+v.km || 0) };
+}
+// Avisos 2.000, 1.000 y 500 km antes de la mantención. Cada nivel se avisa una sola vez por ciclo (estado en chofer.nm).
+export const NIVELES = [500, 1000, 2000];
+export function armarMant(vehs, logs, plans, plates, nm = {}) {
+  const lines = [], nuevo = { ...nm }, n1 = x => Number(x).toLocaleString("es-CL");
+  for (const id of plates) {
+    const v = vehs.find(x => x.id === id); if (!v || v.sold) continue;
+    const i = maintKm(v, logs, plans); if (!i) continue;
+    const lvl = NIVELES.find(n => i.rem <= n); if (!lvl) { delete nuevo[id]; continue; }
+    const st = nm[id]; if (st && st.next === i.next && st.lvl <= lvl) continue;
+    const pat = v.sinPatente ? "S/P" : id.replace(/^([A-Z]{4})(\d{2})$/, "$1-$2").replace(/^([A-Z]{2})(\d{4})$/, "$1-$2").replace(/^([A-Z]{3})(\d{3})$/, "$1-$2");
+    lines.push(`${pat}: ` + (i.rem < 0 ? `mantención atrasada ${n1(-i.rem)} km` : i.rem === 0 ? "le toca mantención ahora" : `faltan ${n1(i.rem)} km para la mantención (${n1(i.next)} km)`));
+    nuevo[id] = { next: i.next, lvl };
+  }
+  if (!lines.length) return null;
+  return { msg: { title: "🔧 Mantención próxima", body: lines.slice(0, 3).join("\n") + (lines.length > 3 ? `\ny ${lines.length - 3} más` : ""), url: "./", tag: "mant-" + hoy }, nm: nuevo };
+}
+
 async function main() {
   if (!KEY) throw new Error("Falta el secreto SUPABASE_SERVICE_KEY");
   const cfg = Object.fromEntries((await leer("push_cfg?select=k,v")).map(x => [x.k, x.v]));
@@ -41,21 +69,32 @@ async function main() {
   const webpush = (await import("web-push")).default;
   webpush.setVapidDetails("https://flota.imtspa.cl", cfg.public, cfg.private);
   const vehs = await coll("vehicles"), choferes = (await coll("chofer")).filter(c => c.on && c.sub && c.sub.endpoint);
+  const logsM = await leer("docs?coll=eq.logs&data-%3E%3Etype=eq.mant&select=id,data&order=id").then(r => r.map(x => ({ id: x.id, ...x.data }))), plans = await coll("mplans");
   const items = calcular(vehs, hoy, false, []);
   const todos = [...items.venc, ...items.por];
   console.log(`Fecha (Chile): ${hoy} · choferes con notificaciones: ${choferes.length}`);
   let env = 0, bad = 0;
   for (const c of choferes) {
-    const msg = PRUEBA ? { title: "Control de Flota", body: "Notificación de prueba ✔ Ya recibes avisos en este teléfono.", url: "./", tag: "prueba" } : armar(todos, c.plates || []);
-    if (!msg) continue;
+    const lista = [];
+    if (PRUEBA) lista.push({ msg: { title: "Control de Flota", body: "Notificación de prueba ✔ Ya recibes avisos en este teléfono.", url: "./", tag: "prueba" } });
+    else {
+      const d = armar(todos, c.plates || []); if (d) lista.push({ msg: d });
+      const m = armarMant(vehs, logsM, plans, c.plates || [], c.nm || {}); if (m) lista.push(m);
+    }
+    for (const it of lista) {
+    const msg = it.msg;
     console.log(`→ ${c.name || c.id}: ${msg.title}`);
     if (DRY) continue;
-    try { await webpush.sendNotification(c.sub, JSON.stringify(msg)); env++; }
+    try { await webpush.sendNotification(c.sub, JSON.stringify(msg)); env++;
+      if (it.nm) { c.nm = it.nm; await fetch(`${SB}/rest/v1/docs?coll=eq.chofer&id=eq.${encodeURIComponent(c.id)}`, { method: "PATCH", headers: H(), body: JSON.stringify({ data: (({ id, ...r }) => r)(c) }) }); }
+    }
     catch (e) {
       bad++; console.log("  no se pudo enviar:", e.statusCode || e.message);
       if (e.statusCode === 404 || e.statusCode === 410) { // el teléfono ya no está suscrito
         await fetch(`${SB}/rest/v1/docs?coll=eq.chofer&id=eq.${encodeURIComponent(c.id)}`, { method: "PATCH", headers: H(), body: JSON.stringify({ data: (({ id, ...r }) => ({ ...r, on: false, sub: null }))(c) }) });
       }
+      break;
+    }
     }
   }
   console.log(`Enviadas: ${env} · fallidas: ${bad}`);
