@@ -45,18 +45,32 @@ export function maintKm(v, logs, plans) {
   const next = (ms.length ? Math.max(...ms) : lk) + e;
   return { next, rem: next - (+v.km || 0) };
 }
-// Avisos 2.000, 1.000 y 500 km antes de la mantención. Cada nivel se avisa una sola vez por ciclo (estado en chofer.nm).
+// Mantención por horas (igual que la app: plan propio o estándar del tipo/plan, desde el último «Cambio de aceite» con horas)
+const PLAN_DEF_H = { "Grúas": 500, "Movimiento de tierra": 250 };
+export function maintHrs(v, logs, plans) {
+  const pl = v.mplan ? plans.find(x => x.id === v.mplan) : null, m = v.maintH || {};
+  const own = +m.every || 0, e = own || (pl && +pl.h) || PLAN_DEF_H[v.tipo] || 0;
+  if (!e) return null;
+  const hs = logs.filter(l => l.plate === v.id && l.type === "mant" && +l.hrs && (l.tipos || []).includes("Cambio de aceite")).map(l => +l.hrs), lh = +m.lastH || 0;
+  if (!own && !hs.length && !lh) return null;
+  const next = (hs.length ? Math.max(...hs) : lh) + e;
+  return { next, rem: next - (+v.hrs || 0) };
+}
+export const NIVELES_H = [25, 50, 100];
+// Avisos 2.000, 1.000 y 500 km antes de la mantención (y 100, 50 y 25 h en equipos por horas). Cada nivel se avisa una sola vez por ciclo (estado en chofer.nm).
 export const NIVELES = [500, 1000, 2000];
 export function armarMant(vehs, logs, plans, plates, nm = {}) {
   const lines = [], nuevo = { ...nm }, n1 = x => Number(x).toLocaleString("es-CL");
   for (const id of plates) {
     const v = vehs.find(x => x.id === id); if (!v || v.sold) continue;
-    const i = maintKm(v, logs, plans); if (!i) continue;
-    const lvl = NIVELES.find(n => i.rem <= n); if (!lvl) { delete nuevo[id]; continue; }
-    const st = nm[id]; if (st && st.next === i.next && st.lvl <= lvl) continue;
     const pat = v.sinPatente ? "S/P" : id.replace(/^([A-Z]{4})(\d{2})$/, "$1-$2").replace(/^([A-Z]{2})(\d{4})$/, "$1-$2").replace(/^([A-Z]{3})(\d{3})$/, "$1-$2");
-    lines.push(`${pat}: ` + (i.rem < 0 ? `mantención atrasada ${n1(-i.rem)} km` : i.rem === 0 ? "le toca mantención ahora" : `faltan ${n1(i.rem)} km para la mantención (${n1(i.next)} km)`));
-    nuevo[id] = { next: i.next, lvl };
+    for (const [u, key, info, niv] of [["km", id, maintKm(v, logs, plans), NIVELES], ["h", id + "|h", maintHrs(v, logs, plans), NIVELES_H]]) {
+      if (!info) continue;
+      const lvl = niv.find(n => info.rem <= n); if (!lvl) { delete nuevo[key]; continue; }
+      const st = nm[key]; if (st && st.next === info.next && st.lvl <= lvl) continue;
+      lines.push(`${pat}: ` + (info.rem < 0 ? `mantención atrasada ${n1(-info.rem)} ${u}` : info.rem === 0 ? "le toca mantención ahora" : `faltan ${n1(info.rem)} ${u} para la mantención (${n1(info.next)} ${u})`));
+      nuevo[key] = { next: info.next, lvl };
+    }
   }
   if (!lines.length) return null;
   return { msg: { title: "🔧 Mantención próxima", body: lines.slice(0, 3).join("\n") + (lines.length > 3 ? `\ny ${lines.length - 3} más` : ""), url: "./", tag: "mant-" + hoy }, nm: nuevo };
