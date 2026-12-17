@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="FAVV=true;SET=false;render(true);window.scrollTo(0,0)" style="min-height:0;padding:4px 8px;font-size:12px">⭐ Favoritos</button> <button onclick="openSet()" style="min-height:0;padding:4px 8px;font-size:12px">⚙ Ajustes</button> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 19:10 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 19:35 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -96,7 +96,9 @@ const R2_URL="https://pub-525fdfed407d40389dcfb14e4be404a7.r2.dev";
 const blobUrl=id=>String(id).startsWith("r2/")?R2_URL+"/"+String(id).split("/").map(encodeURIComponent).join("/"):SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+String(id).split("/").map(encodeURIComponent).join("/");
 window.claude=(function(){
 let sb=null;const stores={};let chan=null;
-const getSb=()=>sb||(sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"flota-auth"},realtime:{params:{eventsPerSecond:10}}}));
+/* Teléfonos que bloquean el almacenamiento del sitio (SecurityError: The request was denied): sesión en memoria y sin el bloqueo de Web Locks */
+const memS={},safeStore={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return k in memS?memS[k]:null}},setItem:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memS[k]=v}},removeItem:k=>{try{localStorage.removeItem(k)}catch(e){delete memS[k]}}};
+const getSb=()=>sb||(sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"flota-auth",storage:safeStore,lock:async(n,t,fn)=>await fn()},realtime:{params:{eventsPerSecond:10}}}));
 let authP=null;
 function auth(){return authP||(authP=(async()=>{const c=getSb();const g=await c.auth.getSession();
   if(!g.data||!g.data.session){const r=await c.auth.signInAnonymously();if(r.error)throw fail(r.error,null,"inicio de sesión")}
