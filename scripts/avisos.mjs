@@ -85,7 +85,7 @@ export function calcular(vehs, hoy, forzar = false, logs = []) {
       const d = dias(hoy, f);
       const estado = d < 0 ? "vencido" : enAviso(hoy, f) ? "porvencer" : "aldia";
       if (estado === "aldia") continue;
-      items.push({ pat: fmtPat(v), veh: [v.marca, v.model].filter(Boolean).join(" "), tipo: v.tipo || "", doc: nom, fecha: f, d, estado });
+      items.push({ id: v.id, pat: fmtPat(v), veh: [v.marca, v.model].filter(Boolean).join(" "), tipo: v.tipo || "", doc: nom, fecha: f, d, estado });
     }
   }
   const venc = items.filter(x => x.estado === "vencido").sort((a, b) => a.fecha.localeCompare(b.fecha));

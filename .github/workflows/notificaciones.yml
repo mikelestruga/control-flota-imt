@@ -1,0 +1,27 @@
+name: Notificaciones a choferes
+
+on:
+  schedule:
+    - cron: "15 12 * * *"      # todos los días, ~08:15-09:15 hora de Chile
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Enviar una notificación de prueba a todos los teléfonos activados"
+        type: boolean
+        default: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar web-push
+        run: npm install --no-save web-push@3.6.7
+      - name: Enviar notificaciones
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PRUEBA: ${{ github.event.inputs.prueba }}
+        run: node scripts/push.mjs
