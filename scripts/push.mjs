@@ -57,6 +57,23 @@ export function maintHrs(v, logs, plans) {
   return { next, rem: next - (+v.hrs || 0) };
 }
 export const NIVELES_H = [25, 50, 100];
+// Plan de mantención global (colección mplans): cada ítem con su propio «primero» y «cada» (igual que itemSt de la app)
+const normN = x => String(x || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+export function planItems(v, logs, plans) {
+  const pl = v.mplan ? plans.find(x => x.id === v.mplan) : null; if (!pl || !(pl.items || []).length) return null;
+  const out = [];
+  for (const it of pl.items) {
+    const u = it.unit === "h" ? "h" : "km", cur = u === "h" ? (+v.hrs || 0) : (+v.km || 0), n = normN(it.name);
+    let last = null;
+    for (const l of logs) { if (l.plate !== v.id || l.type !== "mant") continue; if (![...(l.tipos || []), ...(l.mayor || [])].map(normN).includes(n)) continue; const x = u === "h" ? +l.hrs || 0 : +l.km || 0; if (x > 0 && (!last || x > last)) last = x; }
+    const d = (v.mdone || {})[it.id]; if (d && +d.val > 0 && (!last || +d.val >= last)) last = +d.val;
+    const ev = +it.every || 0, fi = +it.first || 0, w = +it.warn || (u === "h" ? 50 : 1000);
+    const next = last ? (ev ? last + ev : (fi && last < fi - w ? fi : null)) : (fi || (ev ? Math.max(ev, Math.ceil((cur + 1) / ev) * ev) : null));
+    if (next == null) continue;
+    out.push({ key: v.id + "|p|" + it.id, name: it.name, u, next, rem: next - cur });
+  }
+  return out;
+}
 // Avisos 2.000, 1.000 y 500 km antes de la mantención (y 100, 50 y 25 h en equipos por horas). Cada nivel se avisa una sola vez por ciclo (estado en chofer.nm).
 export const NIVELES = [500, 1000, 2000];
 export function armarMant(vehs, logs, plans, plates, nm = {}) {
@@ -64,11 +81,13 @@ export function armarMant(vehs, logs, plans, plates, nm = {}) {
   for (const id of plates) {
     const v = vehs.find(x => x.id === id); if (!v || v.sold) continue;
     const pat = v.sinPatente ? "S/P" : id.replace(/^([A-Z]{4})(\d{2})$/, "$1-$2").replace(/^([A-Z]{2})(\d{4})$/, "$1-$2").replace(/^([A-Z]{3})(\d{3})$/, "$1-$2");
-    for (const [u, key, info, niv] of [["km", id, maintKm(v, logs, plans), NIVELES], ["h", id + "|h", maintHrs(v, logs, plans), NIVELES_H]]) {
+    const pi = planItems(v, logs, plans);
+    const cand = pi ? pi.map(x => ["" + x.u, x.key, x, x.u === "h" ? NIVELES_H : NIVELES]) : [["km", id, maintKm(v, logs, plans), NIVELES], ["h", id + "|h", maintHrs(v, logs, plans), NIVELES_H]];
+    for (const [u, key, info, niv] of cand) {
       if (!info) continue;
       const lvl = niv.find(n => info.rem <= n); if (!lvl) { delete nuevo[key]; continue; }
       const st = nm[key]; if (st && st.next === info.next && st.lvl <= lvl) continue;
-      lines.push(`${pat}: ` + (info.rem < 0 ? `mantención atrasada ${n1(-info.rem)} ${u}` : info.rem === 0 ? "le toca mantención ahora" : `faltan ${n1(info.rem)} ${u} para la mantención (${n1(info.next)} ${u})`));
+      lines.push(`${pat}${info.name ? " · " + info.name : ""}: ` + (info.rem < 0 ? `atrasada ${n1(-info.rem)} ${u}` : info.rem === 0 ? "toca ahora" : `faltan ${n1(info.rem)} ${u}` + (info.name ? "" : " para la mantención") + ` (a los ${n1(info.next)} ${u})`));
       nuevo[key] = { next: info.next, lvl };
     }
   }
