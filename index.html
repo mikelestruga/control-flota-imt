@@ -86,7 +86,7 @@ input[type=file].dz.over{border-color:var(--ac);background:rgba(28,93,168,.12)}.
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script></head><body><div class="w">
 <div class="top" id="hd"><div class="brand-wrap"><img class="logo" src="icons/logo-imt.png" alt="IMT Ingeniería"><h1 class="brand">Control de Flota<small>IMT Ingeniería</small></h1></div><span><span class="mu" id="st">Conectando…</span> <button onclick="FAVV=true;SET=false;render(true);window.scrollTo(0,0)" style="min-height:0;padding:4px 8px;font-size:12px">⭐ Favoritos</button> <button onclick="openSet()" style="min-height:0;padding:4px 8px;font-size:12px">⚙ Ajustes</button> <button onclick="setMode('')" style="min-height:0;padding:4px 8px;font-size:12px">Cambiar modo</button></span></div>
 <div id="app"></div>
-<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 20:10 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
+<div id="vf" class="mu" style="text-align:center;font-size:12px;padding:16px 10px 24px">Versión 17-dic 21:05 · <a href="#" onclick="forceUpd();return false" style="text-decoration:underline">Actualizar ahora</a></div>
 </div>
 <script>
 /* ===== Capa de datos Supabase (reemplaza la base de datos de Claude) ===== */
@@ -859,12 +859,11 @@ const planBase=v=>{if(!planOf(v))return"";const o=[],bt=(u,e)=>`<div style="marg
 if(!maintInfo(v)&&planDefKm(v)&&!(+((v.maint||{}).every)))o.push(bt("km",planDefKm(v)));if(!maintInfoH(v)&&planDefH(v)&&!(+((v.maintH||{}).every)))o.push(bt("h",planDefH(v)));return o.join("")};
 async function setLastOil(id,u){const v=VALL.find(x=>x.id===id);if(!v||!canMp())return;const val=await pr(`¿A cuántos ${u==="h"?"horas":"km"} se hizo el último cambio de aceite de ${fmtPat(v)}?`,String(u==="h"?(+v.hrs||""):(+v.km||"")));if(val===null)return;const n=num(val);if(!(n>0))return al("Escribe un valor válido");const k=u==="h"?"maintH":"maint",f=u==="h"?"lastH":"lastKm";try{await db.collection("vehicles").doc(id).update({[k]:{...(v[k]||{}),[f]:n}},true);al("Guardado ✔ La próxima mantención ya se calcula desde "+n.toLocaleString("es-CL")+" "+u);render(true)}catch(e){al(permMsg(e))}}
 function favMant(v){const i=maintInfo(v),h=maintInfoH(v),pl=planOf(v),o=[],its=favPlanIts(v);
-if(pl)o.push(favPlan(v));o.push(planBase(v));
-if(its.length){}
-else{
-if(i)o.push(`<div>🔧 <b>Próxima mantención: ${fk(i.next)} km</b> · <span class="${i.rem<=0?"er":i.rem<=1000?"wa":""}">${i.rem<0?"atrasada "+fk(-i.rem)+" km":i.rem===0?"toca ahora":"faltan "+fk(i.rem)+" km"}</span> <span class="mu">(cada ${fk(i.every)} km · km actual ${fk(v.km)})</span></div>`);
-if(h)o.push(`<div>⏱ <b>Próxima mantención: ${f1(h.next)} h</b> · <span class="${h.rem<=0?"er":h.rem<=h.warn?"wa":""}">${h.rem<0?"atrasada "+f1(-h.rem)+" h":h.rem===0?"toca ahora":"faltan "+f1(h.rem)+" h"}</span> <span class="mu">(cada ${f1(h.every)} h · actual ${f1(+v.hrs||0)} h)</span></div>`);
-if(pl&&!i&&!h&&!planBase(v))o.push('<div class="mu" style="margin-top:4px">El plan aún no tiene mantenciones con fecha de inicio.</div>')}
+if(i)o.push(`<div>🔧 <b>Próximo cambio de aceite: ${fk(i.next)} km</b> · <span class="${i.rem<=0?"er":i.rem<=1000?"wa":""}">${i.rem<0?"atrasada "+fk(-i.rem)+" km":i.rem===0?"toca ahora":"faltan "+fk(i.rem)+" km"}</span> <span class="mu">(cada ${fk(i.every)} km · km actual ${fk(v.km)})</span></div>`);
+if(h)o.push(`<div>⏱ <b>Próximo cambio de aceite: ${f1(h.next)} h</b> · <span class="${h.rem<=0?"er":h.rem<=h.warn?"wa":""}">${h.rem<0?"atrasada "+f1(-h.rem)+" h":h.rem===0?"toca ahora":"faltan "+f1(h.rem)+" h"}</span> <span class="mu">(cada ${f1(h.every)} h · actual ${f1(+v.hrs||0)} h)</span></div>`);
+const pb=planBase(v);if(pb)o.push(pb);
+if(pl&&its.length)o.push(favPlan(v));
+if(pl&&!i&&!h&&!pb&&!its.length)o.push('<div class="mu" style="margin-top:4px">El plan aún no tiene mantenciones con fecha de inicio.</div>');
 return o.length?o.join(""):'<div class="mu">Sin plan de mantención definido.</div>'}
 function favHist(v){const hs=L.filter(l=>l.plate===v.id&&l.type==="mant").sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 return `<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">🔧 Historial de mantenciones (${hs.length})</summary>${hs.length?hs.map(l=>`<div class="row" style="flex-direction:column;align-items:stretch"><div><b>${H(fdate(l.date))}</b>${l.km?" · "+fk(l.km)+" km":""}${l.hrs?" · "+f1(+l.hrs)+" h":""}${l.dealer?' <span class="b">🏢 Concesionario</span>':""}</div>${(l.tipos||[]).length?`<div class="mu">${H(l.tipos.join(", "))}</div>`:""}${l.text?`<div>${H(l.text)}</div>`:""}</div>`).join(""):'<div class="mu" style="margin-top:6px">Sin mantenciones registradas.</div>'}</details>`}
